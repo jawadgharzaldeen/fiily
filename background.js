@@ -31,18 +31,40 @@ let healthCheckInterval = null;
 
 /**
  * ISSUE #6 FIX: Script injection configuration
+ * ISSUE #9 UPDATE: Added modular architecture files
  * Scripts injected on-demand when user activates extension
+ * 
+ * Loading order is critical:
+ * 1. Dependencies (DOMPurify, sanitizer, error handler, validators)
+ * 2. Data files (mappings, configs)
+ * 3. Storage and config loaders
+ * 4. Modules (detector, filler, storage manager, automation, event handler)
+ * 5. Main entry point (content.js)
  */
 const CONTENT_SCRIPTS = [
+  // Core dependencies
   'dompurify.min.js',
   'input-sanitizer.js',
   'error-handler.js',
   'message-validator.js',
+  
+  // Data files
   'field-mappings.js',
   'input-types-config.js',
+  
+  // Storage and configuration
   'storage-controller.js',
   'config-loader.js',
   'field-indexer.js',
+  
+  // ISSUE #9: Modular architecture files
+  'modules/FormDetector.js',
+  'modules/FieldFiller.js',
+  'modules/StorageManager.js',
+  'modules/FormAutomation.js',
+  'modules/EventHandler.js',
+  
+  // Main entry point
   'content.js'
 ];
 

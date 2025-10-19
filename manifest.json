@@ -49,6 +49,11 @@
         "storage-controller.js",
         "config-loader.js",
         "field-indexer.js",
+        "modules/FormDetector.js",
+        "modules/FieldFiller.js",
+        "modules/StorageManager.js",
+        "modules/FormAutomation.js",
+        "modules/EventHandler.js",
         "content.js"
       ],
       "matches": ["<all_urls>"]
