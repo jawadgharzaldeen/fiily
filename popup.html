@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Automation</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 Form Auto-Filler</h1>
+    <p>Automatically fill form fields on any page</p>
+    
+    <div class="stats-section" id="statsSection">
+      <div class="stat-card">
+        <span class="stat-label">Fields Detected:</span>
+        <span class="stat-value" id="fieldsDetected">-</span>
+      </div>
+    </div>
+
+    <div class="button-group">
+      <button id="fillFormBtn" class="btn-primary">
+        <span class="btn-icon">✨</span>
+        Fill Form Automatically
+      </button>
+      
+      <div class="button-row">
+        <button id="autoSelectBtn" class="btn-action">
+          <span class="btn-icon">📋</span>
+          Auto-Select
+        </button>
+        <button id="autoCheckBtn" class="btn-action">
+          <span class="btn-icon">☑️</span>
+          Auto-Check
+        </button>
+      </div>
+      
+      <div class="button-row">
+        <button id="autoRadioBtn" class="btn-action">
+          <span class="btn-icon">🔘</span>
+          Auto-Radio
+        </button>
+        <button id="clearFormBtn" class="btn-action-secondary">
+          <span class="btn-icon">🧹</span>
+          Clear Form
+        </button>
+      </div>
+      
+      <div class="button-row">
+        <button id="focusFirstBtn" class="btn-action">
+          <span class="btn-icon">🎯</span>
+          Focus First
+        </button>
+        <button id="clickSubmitBtn" class="btn-action">
+          <span class="btn-icon">🚀</span>
+          Click Submit
+        </button>
+      </div>
+      
+      <button id="scanBtn" class="btn-secondary">
+        <span class="btn-icon">🔍</span>
+        Scan Page
+      </button>
+      
+      <button id="configBtn" class="btn-secondary">
+        <span class="btn-icon">⚙️</span>
+        Settings
+      </button>
+    </div>
+
+    <div id="status"></div>
+
+    <div class="info-section">
+      <h3>📝 Form Controls:</h3>
+      <ul>
+        <li>✓ Text inputs & textareas</li>
+        <li>✓ Dropdowns & select boxes</li>
+        <li>✓ Checkboxes & radio buttons</li>
+        <li>✓ Date, color & range inputs</li>
+      </ul>
+    </div>
+
+    <div class="tips-section">
+      <h4>💡 Quick Actions:</h4>
+      <ul>
+        <li><strong>Auto-Select:</strong> Pick first option in dropdowns</li>
+        <li><strong>Auto-Check:</strong> Check all checkboxes</li>
+        <li><strong>Auto-Radio:</strong> Click first radio in each group</li>
+        <li><strong>Clear Form:</strong> Reset all form fields</li>
+        <li><strong>Focus First:</strong> Jump to first input field</li>
+        <li><strong>Click Submit:</strong> Find & click submit button</li>
+      </ul>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

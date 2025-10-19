@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storage Manager - Form Auto-Filler</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      opacity: 0.9;
+      font-size: 14px;
+    }
+
+    .content {
+      padding: 30px;
+    }
+
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 15px;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      border: 2px solid #e9ecef;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: bold;
+      color: #667eea;
+      margin-bottom: 5px;
+    }
+
+    .stat-label {
+      font-size: 14px;
+      color: #6c757d;
+    }
+
+    .field-list {
+      max-height: 400px;
+      overflow-y: auto;
+      border: 1px solid #dee2e6;
+      border-radius: 10px;
+      background: #f8f9fa;
+    }
+
+    .field-item {
+      padding: 15px;
+      border-bottom: 1px solid #dee2e6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.2s;
+    }
+
+    .field-item:hover {
+      background: #e9ecef;
+    }
+
+    .field-item:last-child {
+      border-bottom: none;
+    }
+
+    .field-info {
+      flex: 1;
+    }
+
+    .field-name {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    .field-value {
+      color: #6c757d;
+      font-size: 14px;
+      word-break: break-all;
+    }
+
+    .field-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: #5a6268;
+    }
+
+    .btn-success {
+      background: #28a745;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #218838;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    .btn-warning {
+      background: #ffc107;
+      color: #000;
+    }
+
+    .btn-warning:hover {
+      background: #e0a800;
+    }
+
+    .btn-small {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .info-box {
+      background: #e7f3ff;
+      border-left: 4px solid #667eea;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #333;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    textarea.form-control {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    .status-message {
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .status-message.show {
+      display: block;
+    }
+
+    .status-message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .status-message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    .status-message.warning {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeaa7;
+    }
+
+    .search-box {
+      margin-bottom: 20px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #dee2e6;
+    }
+
+    .tab {
+      padding: 12px 24px;
+      background: transparent;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #6c757d;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s;
+    }
+
+    .tab:hover {
+      color: #667eea;
+    }
+
+    .tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .back-link {
+      display: inline-block;
+      padding: 10px 20px;
+      background: #6c757d;
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      transition: background 0.3s;
+    }
+
+    .back-link:hover {
+      background: #5a6268;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🗄️ Storage Manager</h1>
+      <p>Manage and edit all form field data and input types</p>
+    </div>
+
+    <div class="content">
+      <!-- Back Link -->
+      <a href="options.html" class="back-link">← Back to Settings</a>
+
+      <!-- Status Message -->
+      <div id="statusMessage" class="status-message"></div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab active" data-tab="fieldMappings">📝 Field Mappings</button>
+        <button class="tab" data-tab="inputTypes">🎛️ Input Types</button>
+        <button class="tab" data-tab="statistics">📊 Statistics</button>
+      </div>
+
+      <!-- Statistics Tab Content -->
+      <div id="statistics" class="tab-content">
+        <div class="section">
+          <div class="section-title">📊 Storage Statistics</div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-value" id="totalFields">-</div>
+              <div class="stat-label">Text Fields</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="totalInputTypes">-</div>
+              <div class="stat-label">Input Types</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="totalSelectors">-</div>
+              <div class="stat-label">Total Selectors</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="storageSize">-</div>
+              <div class="stat-label">Storage Size (bytes)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Field Mappings Tab Content -->
+      <div id="fieldMappings" class="tab-content active">
+
+        <!-- Actions Section -->
+        <div class="section">
+          <div class="section-title">⚙️ Actions</div>
+          <div class="button-group">
+            <button class="btn btn-primary" id="addNewFieldBtn">
+              ➕ Add New Field
+            </button>
+            <button class="btn btn-primary" id="refreshFieldsBtn">
+              🔄 Refresh Data
+            </button>
+            <button class="btn btn-success" id="exportFieldsBtn">
+              💾 Export Fields
+            </button>
+            <button class="btn btn-warning" id="importFieldsBtn">
+              📥 Import Fields
+            </button>
+            <button class="btn btn-danger" id="resetFieldsBtn">
+              🔃 Reset to Defaults
+            </button>
+          </div>
+          <input type="file" id="fieldsFileInput" accept=".json">
+        </div>
+
+        <!-- Search Section -->
+        <div class="section">
+          <div class="search-box">
+            <input type="text" id="searchFieldsInput" placeholder="🔍 Search fields...">
+          </div>
+        </div>
+
+        <!-- Field List Section -->
+        <div class="section">
+          <div class="section-title">📝 Text Field Mappings</div>
+          <div class="field-list" id="fieldList">
+            <!-- Fields will be populated here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Types Tab Content -->
+      <div id="inputTypes" class="tab-content">
+        <!-- Actions Section -->
+        <div class="section">
+          <div class="section-title">⚙️ Actions</div>
+          <div class="button-group">
+            <button class="btn btn-primary" id="addNewInputTypeBtn">
+              ➕ Add New Input Type
+            </button>
+            <button class="btn btn-primary" id="refreshInputTypesBtn">
+              🔄 Refresh Data
+            </button>
+            <button class="btn btn-success" id="exportInputTypesBtn">
+              💾 Export Input Types
+            </button>
+            <button class="btn btn-warning" id="importInputTypesBtn">
+              📥 Import Input Types
+            </button>
+            <button class="btn btn-danger" id="resetInputTypesBtn">
+              🔃 Reset to Defaults
+            </button>
+          </div>
+          <input type="file" id="inputTypesFileInput" accept=".json">
+        </div>
+
+        <!-- Search Section -->
+        <div class="section">
+          <div class="search-box">
+            <input type="text" id="searchInputTypesInput" placeholder="🔍 Search input types...">
+          </div>
+        </div>
+
+        <!-- Input Types List Section -->
+        <div class="section">
+          <div class="section-title">🎛️ Input Types Configuration</div>
+          <div class="field-list" id="inputTypesList">
+            <!-- Input types will be populated here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Edit Field Modal -->  <div id="editFieldModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header" id="fieldModalHeader">✏️ Edit Field</div>
+      <form id="editFieldForm">
+        <div class="form-group">
+          <label class="form-label">Field Name</label>
+          <input type="text" class="form-control" id="editFieldName" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Data Value</label>
+          <input type="text" class="form-control" id="editFieldValue">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Selectors (comma-separated)</label>
+          <textarea class="form-control" id="editFieldSelectors" placeholder="#selector1, .selector2, [name='field']"></textarea>
+        </div>
+        <div class="button-group">
+          <button type="submit" class="btn btn-success" id="saveFieldBtn">💾 Save Changes</button>
+          <button type="button" class="btn btn-secondary" id="cancelEditFieldBtn">❌ Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Input Type Modal -->
+  <div id="editInputTypeModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header" id="inputTypeModalHeader">✏️ Edit Input Type</div>
+      <form id="editInputTypeForm">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-control" id="editInputCategory" required>
+            <option value="">-- Select Category --</option>
+            <option value="checkboxes">✅ Checkboxes</option>
+            <option value="radioButtons">🔘 Radio Buttons</option>
+            <option value="selectDropdowns">📋 Select Dropdowns</option>
+            <option value="dateTimeInputs">📅 Date/Time Inputs</option>
+            <option value="colorInputs">🎨 Color Inputs</option>
+            <option value="rangeInputs">📊 Range Inputs</option>
+            <option value="numberInputs">🔢 Number Inputs</option>
+            <option value="monthInputs">📆 Month Inputs</option>
+            <option value="weekInputs">📅 Week Inputs</option>
+            <option value="fileInputs">📎 File Inputs</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Field Key</label>
+          <input type="text" class="form-control" id="editInputKey" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Data Value</label>
+          <input type="text" class="form-control" id="editInputValue">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Selectors (comma-separated)</label>
+          <textarea class="form-control" id="editInputSelectors" placeholder="#selector1, .selector2, [name='field']"></textarea>
+        </div>
+        <div class="form-group" id="optionsGroup" style="display: none;">
+          <label class="form-label">Options (for select/radio, comma-separated)</label>
+          <textarea class="form-control" id="editInputOptions"></textarea>
+        </div>
+        <div class="button-group">
+          <button type="submit" class="btn btn-success" id="saveInputTypeBtn">💾 Save Changes</button>
+          <button type="button" class="btn btn-secondary" id="cancelEditInputTypeBtn">❌ Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="field-mappings.js"></script>
+  <script src="input-types-config.js"></script>
+  <script src="storage-controller.js"></script>
+  <script src="storage-manager.js"></script>
+</body>
+</html>
+
+
+

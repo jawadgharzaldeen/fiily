@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Input Types Configuration - Form Auto-Filler</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+      border-bottom: 2px solid #eee;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      padding: 12px 24px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 500;
+      color: #666;
+      transition: all 0.3s ease;
+    }
+
+    .tab:hover {
+      color: #667eea;
+      background: #f8f9fa;
+    }
+
+    .tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .section h2 {
+      font-size: 20px;
+      color: #333;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .field-group {
+      background: white;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      border-left: 4px solid #667eea;
+    }
+
+    .field-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .field-name {
+      font-weight: 600;
+      color: #333;
+      font-size: 16px;
+    }
+
+    .field-type-badge {
+      font-size: 11px;
+      padding: 4px 8px;
+      background: #667eea;
+      color: white;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    input[type="datetime-local"],
+    input[type="month"],
+    input[type="week"],
+    input[type="color"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: border 0.3s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: #f8f9fa;
+      border-radius: 5px;
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+
+    .help-text {
+      font-size: 12px;
+      color: #666;
+      margin-top: 5px;
+      font-style: italic;
+    }
+
+    .selectors-list {
+      font-size: 12px;
+      color: #888;
+      margin-top: 5px;
+      padding: 8px;
+      background: #f8f9fa;
+      border-radius: 4px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 15px;
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 2px solid #eee;
+    }
+
+    button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-secondary {
+      background: #f8f9fa;
+      color: #333;
+      border: 1px solid #ddd;
+    }
+
+    .btn-secondary:hover {
+      background: #e9ecef;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    #status {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 5px;
+      display: none;
+    }
+
+    #status.success {
+      background: #d4edda;
+      color: #155724;
+      border-left: 4px solid #28a745;
+      display: block;
+    }
+
+    #status.error {
+      background: #f8d7da;
+      color: #721c24;
+      border-left: 4px solid #dc3545;
+      display: block;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-bottom: 20px;
+      color: #667eea;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      border: 2px solid #eee;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: #666;
+      margin-top: 5px;
+    }
+
+    .range-preview {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+    }
+
+    .range-value {
+      font-weight: 600;
+      color: #667eea;
+      min-width: 50px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="options.html" class="back-link">← Back to Basic Settings</a>
+    
+    <h1>⚙️ Input Types Configuration</h1>
+    <p class="subtitle">Configure default values for checkboxes, dropdowns, dates, colors, and more</p>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" id="totalCheckboxes">0</div>
+        <div class="stat-label">Checkboxes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalRadios">0</div>
+        <div class="stat-label">Radio Buttons</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalSelects">0</div>
+        <div class="stat-label">Dropdowns</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalDates">0</div>
+        <div class="stat-label">Date/Time Fields</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalOthers">0</div>
+        <div class="stat-label">Other Inputs</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="checkboxes">✓ Checkboxes</button>
+      <button class="tab" data-tab="radio">⚫ Radio Buttons</button>
+      <button class="tab" data-tab="select">▼ Dropdowns</button>
+      <button class="tab" data-tab="datetime">📅 Date & Time</button>
+      <button class="tab" data-tab="color">🎨 Colors</button>
+      <button class="tab" data-tab="range">🎚️ Ranges</button>
+      <button class="tab" data-tab="number">🔢 Numbers</button>
+      <button class="tab" data-tab="file">📎 Files</button>
+    </div>
+
+    <!-- Checkboxes Tab -->
+    <div class="tab-content active" id="checkboxes">
+      <div class="section">
+        <h2>✓ Checkbox Configuration</h2>
+        <div id="checkboxFields"></div>
+      </div>
+    </div>
+
+    <!-- Radio Buttons Tab -->
+    <div class="tab-content" id="radio">
+      <div class="section">
+        <h2>⚫ Radio Button Configuration</h2>
+        <div id="radioFields"></div>
+      </div>
+    </div>
+
+    <!-- Select Dropdowns Tab -->
+    <div class="tab-content" id="select">
+      <div class="section">
+        <h2>▼ Dropdown Configuration</h2>
+        <div id="selectFields"></div>
+      </div>
+    </div>
+
+    <!-- Date & Time Tab -->
+    <div class="tab-content" id="datetime">
+      <div class="section">
+        <h2>📅 Date & Time Configuration</h2>
+        <div id="datetimeFields"></div>
+      </div>
+    </div>
+
+    <!-- Colors Tab -->
+    <div class="tab-content" id="color">
+      <div class="section">
+        <h2>🎨 Color Configuration</h2>
+        <div id="colorFields"></div>
+      </div>
+    </div>
+
+    <!-- Ranges Tab -->
+    <div class="tab-content" id="range">
+      <div class="section">
+        <h2>🎚️ Range/Slider Configuration</h2>
+        <div id="rangeFields"></div>
+      </div>
+    </div>
+
+    <!-- Numbers Tab -->
+    <div class="tab-content" id="number">
+      <div class="section">
+        <h2>🔢 Number Configuration</h2>
+        <div id="numberFields"></div>
+      </div>
+    </div>
+
+    <!-- Files Tab -->
+    <div class="tab-content" id="file">
+      <div class="section">
+        <h2>📎 File Upload Configuration</h2>
+        <p class="help-text" style="margin-bottom: 15px;">
+          Note: File inputs cannot be auto-filled for security reasons. This configuration shows which fields will be detected.
+        </p>
+        <div id="fileFields"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="saveBtn">💾 Save All Settings</button>
+      <button class="btn-secondary" id="resetBtn">↺ Reset to Defaults</button>
+      <button class="btn-secondary" id="exportBtn">📤 Export Config</button>
+      <button class="btn-secondary" id="importBtn">📥 Import Config</button>
+    </div>
+
+    <div id="status"></div>
+  </div>
+
+  <input type="file" id="importFileInput" accept=".json" style="display: none;">
+
+  <script src="input-types-config.js"></script>
+  <script src="storage-controller.js"></script>
+  <script src="input-types-options.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+
+# Icon 16x16 Placeholder
+
+This is a placeholder for the 16x16 icon.
+
+To create the actual PNG file:
+
+1. Open icon16.html in a browser
+2. Take a screenshot or use a browser extension to save as PNG
+3. Rename to icon16.png
+4. Place in the icons/ directory
+
+Or use an online HTML to PNG converter.
+
+For production, replace with a proper icon designed by a graphic designer.
+  
