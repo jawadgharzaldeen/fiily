@@ -1,4 +1,4 @@
-// Popup script for Form Automation
+// Popup script for Form Automation - ISSUE #6 FIX: On-demand injection
 document.addEventListener('DOMContentLoaded', function() {
   const fillFormBtn = document.getElementById('fillFormBtn');
   const scanBtn = document.getElementById('scanBtn');
@@ -11,6 +11,9 @@ document.addEventListener('DOMContentLoaded', function() {
   const clickSubmitBtn = document.getElementById('clickSubmitBtn');
   const statusDiv = document.getElementById('status');
   const formsDetected = document.getElementById('fieldsDetected');
+
+  // ISSUE #6 FIX: Track if scripts are injected
+  let scriptsInjected = false;
 
   // Show status message
   function showStatus(message, type = 'info') {
@@ -31,8 +34,52 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
+  /**
+   * ISSUE #6 FIX: Ensure scripts are injected before sending messages
+   * Uses activeTab permission to inject on-demand
+   */
+  async function ensureScriptsInjected() {
+    if (scriptsInjected) {
+      return true; // Already injected
+    }
+
+    try {
+      showStatus('Initializing extension...', 'info');
+      
+      // Request script injection from background worker
+      const response = await new Promise((resolve) => {
+        chrome.runtime.sendMessage({ action: 'injectScripts' }, resolve);
+      });
+
+      if (response && response.success) {
+        scriptsInjected = true;
+        console.log('✅ Scripts injected into tab:', response.tabId);
+        
+        // Give scripts time to initialize
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        return true;
+      } else {
+        console.error('❌ Script injection failed:', response?.error);
+        showStatus('Cannot activate extension: ' + (response?.error || 'Unknown error'), 'error');
+        return false;
+      }
+    } catch (error) {
+      console.error('❌ Injection error:', error);
+      showStatus('Extension activation failed', 'error');
+      return false;
+    }
+  }
+
   // Send message to content script
-  function sendMessageToTab(action, callback) {
+  async function sendMessageToTab(action, callback) {
+    // ISSUE #6 FIX: Ensure scripts injected before sending message
+    const injected = await ensureScriptsInjected();
+    if (!injected) {
+      callback({ success: false, message: 'Scripts not injected' });
+      return;
+    }
+
     chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
       if (tabs[0]) {
         chrome.tabs.sendMessage(tabs[0].id, {action: action}, function(response) {

@@ -22,16 +22,12 @@
     "activeTab",
     "scripting"
   ],
+  "optional_permissions": [
+    "tabs"
+  ],
   "background": {
     "service_worker": "background.js"
   },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["dompurify.min.js", "input-sanitizer.js", "error-handler.js", "field-mappings.js", "input-types-config.js", "storage-controller.js", "config-loader.js", "field-indexer.js", "content.js"],
-      "run_at": "document_idle"
-    }
-  ],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
   },
@@ -43,7 +39,16 @@
     {
       "resources": [
         "config/field-mappings.json",
-        "config/input-types-config.json"
+        "config/input-types-config.json",
+        "dompurify.min.js",
+        "input-sanitizer.js",
+        "error-handler.js",
+        "field-mappings.js",
+        "input-types-config.js",
+        "storage-controller.js",
+        "config-loader.js",
+        "field-indexer.js",
+        "content.js"
       ],
       "matches": ["<all_urls>"]
     }
