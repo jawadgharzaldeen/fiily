@@ -31,6 +31,9 @@ class StorageController {
     // ISSUE #5 FIX: Lazy loading flags
     this.inputTypesLoaded = false;
     this.mappingsLoaded = false;
+
+    // ISSUE #14 FIX: Multi-tab synchronization
+    this._initStorageListener();
   }
 
   /**
@@ -80,12 +83,57 @@ class StorageController {
   }
 
   /**
-   * ISSUE #5 FIX: Invalidate memory cache
+   * Invalidate memory cache
    */
   invalidateCache() {
     this.memoryCache.data = null;
     this.memoryCache.timestamp = null;
     console.log('🗑️ Memory cache invalidated');
+  }
+
+  /**
+   * ISSUE #14 FIX: Initialize storage change listener for multi-tab synchronization
+   * Listens for changes made by other tabs and synchronizes local state
+   * @private
+   */
+  _initStorageListener() {
+    if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.onChanged) {
+      console.warn('⚠️ chrome.storage.onChanged not available');
+      return;
+    }
+
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      // Only handle local storage changes
+      if (areaName !== 'local') {
+        return;
+      }
+
+      // Field mappings changed by another tab
+      if (changes[this.storageKey]) {
+        console.log('📢 Field mappings changed by another tab, synchronizing...');
+        const newValue = changes[this.storageKey].newValue;
+
+        if (newValue) {
+          this.currentMappings = newValue;
+          this.invalidateCache();
+          console.log('✅ Field mappings synchronized from another tab');
+        }
+      }
+
+      // Input types changed by another tab
+      if (changes[this.inputTypesKey]) {
+        console.log('📢 Input types changed by another tab, synchronizing...');
+        const newValue = changes[this.inputTypesKey].newValue;
+
+        if (newValue) {
+          this.currentInputTypes = newValue;
+          this.invalidateCache();
+          console.log('✅ Input types synchronized from another tab');
+        }
+      }
+    });
+
+    console.log('✅ Multi-tab storage listener initialized');
   }
 
   /**
