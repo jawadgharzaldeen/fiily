@@ -2,6 +2,9 @@
  * Storage Controller - Manages field mappings data
  * Handles read, update, export, and import operations
  * Syncs data between Chrome storage and runtime
+ * 
+ * ISSUE #2 FIX: Added Promise queue to prevent race conditions
+ * Ensures sequential processing of storage operations
  */
 
 class StorageController {
@@ -12,42 +15,88 @@ class StorageController {
     this.defaultInputTypes = typeof INPUT_TYPES_CONFIG !== 'undefined' ? INPUT_TYPES_CONFIG : {};
     this.currentMappings = null;
     this.currentInputTypes = null;
+    
+    // ISSUE #2 FIX: Promise queue for sequential operation processing
+    this.operationQueue = Promise.resolve();
+    this.initPromise = null; // Cache initialization promise
+  }
+  
+  /**
+   * Queue an async operation to prevent race conditions
+   * @param {Function} operation - Async function to queue
+   * @returns {Promise} Result of the operation
+   */
+  _queueOperation(operation) {
+    const previousQueue = this.operationQueue;
+    
+    // Create new operation that waits for previous to complete
+    const newOperation = previousQueue
+      .then(() => operation())
+      .catch((error) => {
+        console.error('❌ Storage operation error:', error);
+        throw error;
+      });
+    
+    // Update queue reference
+    this.operationQueue = newOperation.catch(() => {}); // Prevent queue from breaking on errors
+    
+    return newOperation;
   }
 
   /**
    * Initialize - Load data from Chrome storage or use defaults
    * Uses local storage instead of sync storage due to large data size
+   * 
+   * ISSUE #2 FIX: Uses cached promise to prevent multiple concurrent initializations
    */
   async init() {
+    // Return cached init promise if already initializing
+    if (this.initPromise) {
+      return this.initPromise;
+    }
+    
+    // Return data if already initialized
+    if (this.currentMappings && this.currentInputTypes) {
+      return {
+        mappings: this.currentMappings,
+        inputTypes: this.currentInputTypes
+      };
+    }
+    
     console.log('🔧 Initializing Storage Controller...');
     
-    return new Promise((resolve) => {
-      // Use local storage instead of sync (supports larger data)
-      chrome.storage.local.get([this.storageKey, this.inputTypesKey], (result) => {
-        // Load field mappings
-        if (result[this.storageKey]) {
-          this.currentMappings = result[this.storageKey];
-          console.log('✅ Loaded custom field mappings from storage');
-        } else {
-          this.currentMappings = this.defaultMappings;
-          console.log('✅ Using default field mappings');
-        }
-        
-        // Load input types config
-        if (result[this.inputTypesKey]) {
-          this.currentInputTypes = result[this.inputTypesKey];
-          console.log('✅ Loaded custom input types from storage');
-        } else {
-          this.currentInputTypes = this.defaultInputTypes;
-          console.log('✅ Using default input types');
-        }
-        
-        resolve({
-          mappings: this.currentMappings,
-          inputTypes: this.currentInputTypes
+    // Cache the initialization promise
+    this.initPromise = this._queueOperation(async () => {
+      return new Promise((resolve) => {
+        // Use local storage instead of sync (supports larger data)
+        chrome.storage.local.get([this.storageKey, this.inputTypesKey], (result) => {
+          // Load field mappings
+          if (result[this.storageKey]) {
+            this.currentMappings = result[this.storageKey];
+            console.log('✅ Loaded custom field mappings from storage');
+          } else {
+            this.currentMappings = this.defaultMappings;
+            console.log('✅ Using default field mappings');
+          }
+          
+          // Load input types config
+          if (result[this.inputTypesKey]) {
+            this.currentInputTypes = result[this.inputTypesKey];
+            console.log('✅ Loaded custom input types from storage');
+          } else {
+            this.currentInputTypes = this.defaultInputTypes;
+            console.log('✅ Using default input types');
+          }
+          
+          resolve({
+            mappings: this.currentMappings,
+            inputTypes: this.currentInputTypes
+          });
         });
       });
     });
+    
+    return this.initPromise;
   }
 
   /**
@@ -88,23 +137,27 @@ class StorageController {
    * @param {string} fieldKey - The field key to update
    * @param {string} newValue - The new data value
    * @returns {boolean} Success status
+   * 
+   * ISSUE #2 FIX: Queued operation to prevent race conditions
    */
   async updateFieldValue(fieldKey, newValue) {
-    if (!this.currentMappings) {
-      await this.init();
-    }
+    return this._queueOperation(async () => {
+      if (!this.currentMappings) {
+        await this.init();
+      }
 
-    if (!this.currentMappings[fieldKey]) {
-      console.error(`❌ Field '${fieldKey}' not found`);
-      return false;
-    }
+      if (!this.currentMappings[fieldKey]) {
+        console.error(`❌ Field '${fieldKey}' not found`);
+        return false;
+      }
 
-    this.currentMappings[fieldKey].data = newValue;
-    
-    return new Promise((resolve) => {
-      chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
-        console.log(`✅ Updated ${fieldKey}: "${newValue}"`);
-        resolve(true);
+      this.currentMappings[fieldKey].data = newValue;
+      
+      return new Promise((resolve) => {
+        chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
+          console.log(`✅ Updated ${fieldKey}: "${newValue}"`);
+          resolve(true);
+        });
       });
     });
   }
@@ -113,32 +166,36 @@ class StorageController {
    * Update multiple fields at once
    * @param {Object} updates - Object with fieldKey: newValue pairs
    * @returns {boolean} Success status
+   * 
+   * ISSUE #2 FIX: Queued operation to prevent race conditions
    */
   async updateMultipleFields(updates) {
-    if (!this.currentMappings) {
-      await this.init();
-    }
-
-    let updateCount = 0;
-
-    for (const [fieldKey, newValue] of Object.entries(updates)) {
-      if (this.currentMappings[fieldKey]) {
-        this.currentMappings[fieldKey].data = newValue;
-        updateCount++;
-      } else {
-        console.warn(`⚠️ Field '${fieldKey}' not found, skipping`);
+    return this._queueOperation(async () => {
+      if (!this.currentMappings) {
+        await this.init();
       }
-    }
 
-    if (updateCount === 0) {
-      console.error('❌ No valid fields to update');
-      return false;
-    }
+      let updateCount = 0;
 
-    return new Promise((resolve) => {
-      chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
-        console.log(`✅ Updated ${updateCount} field(s)`);
-        resolve(true);
+      for (const [fieldKey, newValue] of Object.entries(updates)) {
+        if (this.currentMappings[fieldKey]) {
+          this.currentMappings[fieldKey].data = newValue;
+          updateCount++;
+        } else {
+          console.warn(`⚠️ Field '${fieldKey}' not found, skipping`);
+        }
+      }
+
+      if (updateCount === 0) {
+        console.error('❌ No valid fields to update');
+        return false;
+      }
+
+      return new Promise((resolve) => {
+        chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
+          console.log(`✅ Updated ${updateCount} field(s)`);
+          resolve(true);
+        });
       });
     });
   }

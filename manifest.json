@@ -28,10 +28,13 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["field-mappings.js", "input-types-config.js", "storage-controller.js", "config-loader.js", "content.js"],
+      "js": ["dompurify.min.js", "input-sanitizer.js", "field-mappings.js", "input-types-config.js", "storage-controller.js", "config-loader.js", "field-indexer.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
   "options_ui": {
     "page": "settings.html",
     "open_in_tab": true

@@ -6,6 +6,8 @@ class FormAutomation {
   constructor() {
     this.storageController = typeof storageController !== 'undefined' ? storageController : null;
     this.configLoader = typeof configLoader !== 'undefined' ? configLoader : null;
+    this.fieldIndexer = typeof fieldIndexer !== 'undefined' ? fieldIndexer : null; // ISSUE #1 FIX
+    this.inputSanitizer = typeof inputSanitizer !== 'undefined' ? inputSanitizer : null; // ISSUE #3 FIX
     this.fieldMappings = {};
     this.inputTypesConfig = {};
     this.isRunning = false;
@@ -77,6 +79,14 @@ class FormAutomation {
           this.inputTypesConfig = INPUT_TYPES_CONFIG;
           console.log('✅ Using default INPUT_TYPES_CONFIG');
         }
+      }
+      
+      // ISSUE #1 FIX: Build field index for fast lookups
+      if (this.fieldIndexer) {
+        const indexStartTime = performance.now();
+        const fieldCount = this.fieldIndexer.buildIndex();
+        const indexEndTime = performance.now();
+        console.log(`⚡ Field index built: ${fieldCount} fields in ${(indexEndTime - indexStartTime).toFixed(2)}ms`);
       }
       
       this.initialized = true;
@@ -225,10 +235,16 @@ class FormAutomation {
       return false;
     }
 
-    const stringValue = typeof value === 'string' ? value : String(value);
+    let stringValue = typeof value === 'string' ? value : String(value);
     if (stringValue.trim() === '') {
       console.log(`⏭️ Skipped (empty value): ${selector}`);
       return false;
+    }
+
+    // ISSUE #3 FIX: Sanitize input to prevent XSS attacks
+    if (this.inputSanitizer) {
+      const fieldType = element.type || 'text';
+      stringValue = this.inputSanitizer.sanitizeFieldValue(stringValue, fieldType);
     }
 
     element.value = stringValue;
@@ -252,12 +268,18 @@ class FormAutomation {
       return false;
     }
 
+    // ISSUE #3 FIX: Sanitize textarea input to prevent XSS attacks
+    let sanitizedValue = value;
+    if (this.inputSanitizer) {
+      sanitizedValue = this.inputSanitizer.sanitizeText(value);
+    }
+
     // Set value instantly
-    element.value = value;
+    element.value = sanitizedValue;
     element.dispatchEvent(new Event('input', { bubbles: true }));
     element.dispatchEvent(new Event('change', { bubbles: true }));
     
-    console.log(`✅ Filled: ${selector} = "${value.substring(0, 30)}..."`);
+    console.log(`✅ Filled: ${selector} = "${sanitizedValue.substring(0, 30)}..."`);
     return true;
   }
 
@@ -344,10 +366,21 @@ class FormAutomation {
     // Ensure initialized
     await this.initialize();
     
+    // ISSUE #1 FIX: Performance measurement
+    const fillStartTime = performance.now();
     console.log('🔄 Scanning page for fillable fields...');
     
     let filledCount = 0;
     const filledFields = [];
+
+    // ISSUE #1 FIX: Use FieldIndexer for optimized lookups if available
+    const useIndexer = this.fieldIndexer && this.fieldIndexer.indexed;
+    
+    if (useIndexer) {
+      console.log('⚡ Using optimized field index for fast lookups');
+    } else {
+      console.log('⚠️ Field indexer not available, using standard queries');
+    }
 
     // Loop through each field mapping
     for (const [fieldKey, fieldConfig] of Object.entries(this.fieldMappings)) {
@@ -358,78 +391,72 @@ class FormAutomation {
       // Try each possible selector variation for this field
       for (const selector of selectors) {
         let filled = false;
+        let element = null;
 
-        // Try as input field (text, email, tel, url, number, password, etc.)
-        const input = document.querySelector(`input[name="${selector}"]`);
-        if (input) {
-          const inputType = input.type.toLowerCase();
-          
-          // Handle different input types
+        // ISSUE #1 FIX: Use FieldIndexer for O(1) lookups when possible
+        if (useIndexer) {
+          element = this.fieldIndexer.findField(selector);
+        } else {
+          element = document.querySelector(selector);
+        }
+
+        if (!element) continue;
+
+        const tagName = element.tagName.toLowerCase();
+        const inputType = element.type ? element.type.toLowerCase() : tagName;
+
+        // Handle different input types
+        if (tagName === 'input') {
           if (inputType === 'checkbox' || inputType === 'radio') {
             // For checkbox/radio, check if data is truthy
             const shouldCheck = data === true || data === 'true' || data === '1' || data === 'yes';
-            if (await this.fillCheckbox(`input[name="${selector}"]`, shouldCheck)) {
+            if (await this.fillCheckbox(selector, shouldCheck)) {
               filledCount++;
               filledFields.push(`${selector} (${inputType})`);
               filled = true;
-              break;
             }
           } else if (inputType === 'date') {
-            if (await this.fillDate(`input[name="${selector}"]`, data)) {
+            if (await this.fillDate(selector, data)) {
               filledCount++;
               filledFields.push(`${selector} (date)`);
               filled = true;
-              break;
             }
           } else if (inputType === 'range') {
-            if (await this.fillRange(`input[name="${selector}"]`, data)) {
+            if (await this.fillRange(selector, data)) {
               filledCount++;
               filledFields.push(`${selector} (range)`);
               filled = true;
-              break;
             }
           } else if (inputType === 'color') {
-            if (await this.fillColor(`input[name="${selector}"]`, data)) {
+            if (await this.fillColor(selector, data)) {
               filledCount++;
               filledFields.push(`${selector} (color)`);
               filled = true;
-              break;
             }
           } else if (inputType === 'file') {
-            if (await this.handleFileInput(`input[name="${selector}"]`, 'Please upload file manually')) {
+            if (await this.handleFileInput(selector, 'Please upload file manually')) {
               // Don't count file inputs as "filled" since we can't actually fill them
               console.log(`📎 File input detected: ${selector}`);
             }
           } else if (inputType !== 'hidden' && inputType !== 'submit' && inputType !== 'button') {
             // Handle all other text-like inputs (text, email, tel, url, number, password, etc.)
-            if (await this.fillInput(`input[name="${selector}"]`, data)) {
+            if (await this.fillInput(selector, data)) {
               filledCount++;
               filledFields.push(`${selector} (${inputType})`);
               filled = true;
-              break;
             }
           }
-        }
-
-        // Try as textarea
-        if (!filled) {
-          const textarea = document.querySelector(`textarea[name="${selector}"]`);
-          if (textarea && await this.fillTextarea(`textarea[name="${selector}"]`, data)) {
+        } else if (tagName === 'textarea') {
+          if (await this.fillTextarea(selector, data)) {
             filledCount++;
             filledFields.push(`${selector} (textarea)`);
             filled = true;
-            break;
           }
-        }
-
-        // Try as select dropdown
-        if (!filled) {
-          const select = document.querySelector(`select[name="${selector}"]`);
-          if (select && await this.selectOption(`select[name="${selector}"]`, data)) {
+        } else if (tagName === 'select') {
+          if (await this.selectOption(selector, data)) {
             filledCount++;
             filledFields.push(`${selector} (select)`);
             filled = true;
-            break;
           }
         }
 
@@ -437,9 +464,18 @@ class FormAutomation {
       }
     }
 
-    console.log(`✅ Filled ${filledCount} field(s)!`);
+    // ISSUE #1 FIX: Performance measurement
+    const fillEndTime = performance.now();
+    const fillDuration = (fillEndTime - fillStartTime).toFixed(2);
+    
+    console.log(`✅ Filled ${filledCount} field(s) in ${fillDuration}ms!`);
     if (filledFields.length > 0) {
       console.log('📋 Filled fields:', filledFields.join(', '));
+    }
+    
+    // ISSUE #1 FIX: Log performance improvement
+    if (useIndexer) {
+      console.log(`⚡ Performance: ${fillDuration}ms (optimized with field indexer)`);
     }
     
     return filledCount;
