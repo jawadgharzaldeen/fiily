@@ -1,5 +1,5 @@
 // Enhanced Storage Manager - Manage Field Mappings and Input Types
-document.addEventListener('DOMContentLoaded', async function() {
+document.addEventListener('DOMContentLoaded', async function () {
   const storage = storageController;
   await storage.init();
 
@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   // Utility: Download JSON
   function downloadJSON(data, filename) {
     const jsonString = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
-    const blob = new Blob([jsonString], {type: 'application/json'});
+    const blob = new Blob([jsonString], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -24,16 +24,20 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   // Tab switching
-  document.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click', function() {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
       this.classList.add('active');
       document.getElementById(this.dataset.tab).classList.add('active');
-      
-      if (this.dataset.tab === 'fieldMappings') loadFields();
-      else if (this.dataset.tab === 'inputTypes') loadInputTypes();
-      else if (this.dataset.tab === 'statistics') loadStats();
+
+      if (this.dataset.tab === 'fieldMappings') {
+        loadFields();
+      } else if (this.dataset.tab === 'inputTypes') {
+        loadInputTypes();
+      } else if (this.dataset.tab === 'statistics') {
+        loadStats();
+      }
     });
   });
 
@@ -42,12 +46,15 @@ document.addEventListener('DOMContentLoaded', async function() {
     const list = document.getElementById('fieldList');
     const mappings = await storage.getAllMappings();
     list.innerHTML = '';
-    
+
     for (const [key, cfg] of Object.entries(mappings)) {
       const valueText = cfg.data || '(empty)';
 
-      if (filter && !key.toLowerCase().includes(filter.toLowerCase()) &&
-          !String(valueText).toLowerCase().includes(filter.toLowerCase())) {
+      if (
+        filter &&
+        !key.toLowerCase().includes(filter.toLowerCase()) &&
+        !String(valueText).toLowerCase().includes(filter.toLowerCase())
+      ) {
         continue;
       }
 
@@ -101,7 +108,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   });
 
   // Event delegation for edit field buttons
-  document.getElementById('fieldList').addEventListener('click', async function(e) {
+  document.getElementById('fieldList').addEventListener('click', async function (e) {
     if (e.target.closest('.edit-field-btn')) {
       const btn = e.target.closest('.edit-field-btn');
       const key = btn.dataset.fieldKey;
@@ -119,12 +126,16 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
   });
 
-  document.getElementById('editFieldForm').addEventListener('submit', async function(e) {
+  document.getElementById('editFieldForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const fieldName = document.getElementById('editFieldName').value.trim();
     const fieldValue = document.getElementById('editFieldValue').value;
-    const selectors = document.getElementById('editFieldSelectors').value.split(',').map(s => s.trim()).filter(s => s);
-    
+    const selectors = document
+      .getElementById('editFieldSelectors')
+      .value.split(',')
+      .map((s) => s.trim())
+      .filter((s) => s);
+
     if (window.isAddingNewField) {
       // Add new field
       const mappings = await storage.getAllMappings();
@@ -140,7 +151,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       await storage.updateFieldValue(window.currentFieldKey, fieldValue);
       showStatus(`Updated ${window.currentFieldKey}!`);
     }
-    
+
     document.getElementById('editFieldModal').classList.remove('show');
     loadFields();
   });
@@ -149,18 +160,29 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.getElementById('editFieldModal').classList.remove('show');
   });
 
-  document.getElementById('searchFieldsInput').addEventListener('input', e => loadFields(e.target.value));
-  document.getElementById('refreshFieldsBtn').addEventListener('click', () => { loadFields(); showStatus('Refreshed!'); });
+  document.getElementById('searchFieldsInput').addEventListener('input', (e) => loadFields(e.target.value));
+  document.getElementById('refreshFieldsBtn').addEventListener('click', () => {
+    loadFields();
+    showStatus('Refreshed!');
+  });
   document.getElementById('exportFieldsBtn').addEventListener('click', async () => {
     downloadJSON(await storage.exportMappings(), `fields-${Date.now()}.json`);
     showStatus('Exported!');
   });
-  document.getElementById('importFieldsBtn').addEventListener('click', () => document.getElementById('fieldsFileInput').click());
-  document.getElementById('fieldsFileInput').addEventListener('change', async function(e) {
-    if (!e.target.files[0]) return;
+  document
+    .getElementById('importFieldsBtn')
+    .addEventListener('click', () => document.getElementById('fieldsFileInput').click());
+  document.getElementById('fieldsFileInput').addEventListener('change', async function (e) {
+    if (!e.target.files[0]) {
+      return;
+    }
     const text = await e.target.files[0].text();
-    if (await storage.importMappings(text)) { showStatus('Imported!'); loadFields(); }
-    else showStatus('Import failed', 'error');
+    if (await storage.importMappings(text)) {
+      showStatus('Imported!');
+      loadFields();
+    } else {
+      showStatus('Import failed', 'error');
+    }
     this.value = '';
   });
   document.getElementById('resetFieldsBtn').addEventListener('click', async () => {
@@ -176,16 +198,28 @@ document.addEventListener('DOMContentLoaded', async function() {
     const list = document.getElementById('inputTypesList');
     const types = await storage.getAllInputTypes();
     list.innerHTML = '';
-    
-    const names = {checkboxes:'✅ Checkboxes',radioButtons:'🔘 Radio',selectDropdowns:'📋 Select',
-      dateTimeInputs:'📅 Date/Time',colorInputs:'🎨 Color',rangeInputs:'📊 Range',
-      numberInputs:'🔢 Number',monthInputs:'📆 Month',weekInputs:'📅 Week',fileInputs:'📎 File'};
-    
+
+    const names = {
+      checkboxes: '✅ Checkboxes',
+      radioButtons: '🔘 Radio',
+      selectDropdowns: '📋 Select',
+      dateTimeInputs: '📅 Date/Time',
+      colorInputs: '🎨 Color',
+      rangeInputs: '📊 Range',
+      numberInputs: '🔢 Number',
+      monthInputs: '📆 Month',
+      weekInputs: '📅 Week',
+      fileInputs: '📎 File'
+    };
+
     for (const [cat, fields] of Object.entries(types)) {
       let added = false;
       for (const [key, cfg] of Object.entries(fields)) {
-        if (filter && !key.toLowerCase().includes(filter.toLowerCase()) &&
-            !cat.toLowerCase().includes(filter.toLowerCase())) {
+        if (
+          filter &&
+          !key.toLowerCase().includes(filter.toLowerCase()) &&
+          !cat.toLowerCase().includes(filter.toLowerCase())
+        ) {
           continue;
         }
 
@@ -255,14 +289,14 @@ document.addEventListener('DOMContentLoaded', async function() {
   });
 
   // Show/hide options group when category changes
-  document.getElementById('editInputCategory').addEventListener('change', function() {
+  document.getElementById('editInputCategory').addEventListener('change', function () {
     const cat = this.value;
-    document.getElementById('optionsGroup').style.display = 
-      (cat === 'selectDropdowns' || cat === 'radioButtons') ? 'block' : 'none';
+    document.getElementById('optionsGroup').style.display =
+      cat === 'selectDropdowns' || cat === 'radioButtons' ? 'block' : 'none';
   });
 
   // Event delegation for edit input type buttons
-  document.getElementById('inputTypesList').addEventListener('click', async function(e) {
+  document.getElementById('inputTypesList').addEventListener('click', async function (e) {
     if (e.target.closest('.edit-input-type-btn')) {
       const btn = e.target.closest('.edit-input-type-btn');
       const cat = btn.dataset.category;
@@ -276,9 +310,11 @@ document.addEventListener('DOMContentLoaded', async function() {
       document.getElementById('editInputValue').value = field.data;
       document.getElementById('editInputSelectors').value = field.selectors ? field.selectors.join(', ') : '';
       document.getElementById('editInputSelectors').setAttribute('readonly', 'readonly');
-      document.getElementById('optionsGroup').style.display = 
-        (cat === 'selectDropdowns' || cat === 'radioButtons') ? 'block' : 'none';
-      if (field.options) document.getElementById('editInputOptions').value = field.options.join(', ');
+      document.getElementById('optionsGroup').style.display =
+        cat === 'selectDropdowns' || cat === 'radioButtons' ? 'block' : 'none';
+      if (field.options) {
+        document.getElementById('editInputOptions').value = field.options.join(', ');
+      }
       document.getElementById('saveInputTypeBtn').textContent = '💾 Save Changes';
       document.getElementById('editInputTypeModal').classList.add('show');
       window.currentInputCat = cat;
@@ -287,33 +323,45 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
   });
 
-  document.getElementById('editInputTypeForm').addEventListener('submit', async function(e) {
+  document.getElementById('editInputTypeForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const category = document.getElementById('editInputCategory').value;
     const fieldKey = document.getElementById('editInputKey').value.trim();
     let fieldValue = document.getElementById('editInputValue').value;
-    const selectors = document.getElementById('editInputSelectors').value.split(',').map(s => s.trim()).filter(s => s);
-    const options = document.getElementById('editInputOptions').value.split(',').map(s => s.trim()).filter(s => s);
-    
+    const selectors = document
+      .getElementById('editInputSelectors')
+      .value.split(',')
+      .map((s) => s.trim())
+      .filter((s) => s);
+    const options = document
+      .getElementById('editInputOptions')
+      .value.split(',')
+      .map((s) => s.trim())
+      .filter((s) => s);
+
     if (category === 'checkboxes') {
       fieldValue = fieldValue === 'true' || fieldValue === '1' || fieldValue === true;
     }
-    
+
     if (window.isAddingNewInputType) {
       // Add new input type
       const types = await storage.getAllInputTypes();
-      if (!types[category]) types[category] = {};
+      if (!types[category]) {
+        types[category] = {};
+      }
       if (types[category][fieldKey]) {
         showStatus(`Input type "${fieldKey}" already exists in ${category}!`, 'error');
         return;
       }
-      
+
       types[category][fieldKey] = {
         data: fieldValue,
         selectors: selectors
       };
-      if (options.length > 0) types[category][fieldKey].options = options;
-      
+      if (options.length > 0) {
+        types[category][fieldKey].options = options;
+      }
+
       await storage.updateAllInputTypes(types);
       showStatus(`Added new input type: ${fieldKey}!`);
     } else {
@@ -321,7 +369,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       await storage.updateInputFieldValue(window.currentInputCat, window.currentInputKey, fieldValue);
       showStatus(`Updated ${window.currentInputKey}!`);
     }
-    
+
     document.getElementById('editInputTypeModal').classList.remove('show');
     loadInputTypes();
   });
@@ -330,15 +378,22 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.getElementById('editInputTypeModal').classList.remove('show');
   });
 
-  document.getElementById('searchInputTypesInput').addEventListener('input', e => loadInputTypes(e.target.value));
-  document.getElementById('refreshInputTypesBtn').addEventListener('click', () => { loadInputTypes(); showStatus('Refreshed!'); });
+  document.getElementById('searchInputTypesInput').addEventListener('input', (e) => loadInputTypes(e.target.value));
+  document.getElementById('refreshInputTypesBtn').addEventListener('click', () => {
+    loadInputTypes();
+    showStatus('Refreshed!');
+  });
   document.getElementById('exportInputTypesBtn').addEventListener('click', async () => {
     downloadJSON(await storage.exportInputTypes(), `input-types-${Date.now()}.json`);
     showStatus('Exported!');
   });
-  document.getElementById('importInputTypesBtn').addEventListener('click', () => document.getElementById('inputTypesFileInput').click());
-  document.getElementById('inputTypesFileInput').addEventListener('change', async function(e) {
-    if (!e.target.files[0]) return;
+  document
+    .getElementById('importInputTypesBtn')
+    .addEventListener('click', () => document.getElementById('inputTypesFileInput').click());
+  document.getElementById('inputTypesFileInput').addEventListener('change', async function (e) {
+    if (!e.target.files[0]) {
+      return;
+    }
     try {
       const text = await e.target.files[0].text();
       const parsed = JSON.parse(text);
@@ -376,19 +431,24 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.getElementById('totalFields').textContent = fStats.totalFields;
     document.getElementById('totalInputTypes').textContent = iStats.totalFields;
     document.getElementById('totalSelectors').textContent = fStats.totalSelectors + iStats.totalSelectors;
-    document.getElementById('storageSize').textContent = `Local: ${localBytes.toLocaleString()} • Sync: ${syncBytes.toLocaleString()}`;
+    document.getElementById('storageSize').textContent =
+      `Local: ${localBytes.toLocaleString()} • Sync: ${syncBytes.toLocaleString()}`;
   }
 
-  document.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click', function() {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
       this.classList.add('active');
       document.getElementById(this.dataset.tab).classList.add('active');
-      
-      if (this.dataset.tab === 'fieldMappings') loadFields();
-      else if (this.dataset.tab === 'inputTypes') loadInputTypes();
-      else if (this.dataset.tab === 'statistics') loadStats();
+
+      if (this.dataset.tab === 'fieldMappings') {
+        loadFields();
+      } else if (this.dataset.tab === 'inputTypes') {
+        loadInputTypes();
+      } else if (this.dataset.tab === 'statistics') {
+        loadStats();
+      }
     });
   });
 

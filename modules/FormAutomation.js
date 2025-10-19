@@ -1,6 +1,6 @@
 /**
  * FormAutomation Module - Main Orchestrator
- * 
+ *
  * Coordinates between all modules:
  * - FormDetector: Find fields
  * - FieldFiller: Fill fields
@@ -52,16 +52,13 @@ class FormAutomation {
 
     // Use error boundary if available
     if (this.errorHandler) {
-      return await this.errorHandler.boundary(
-        async () => await this.storage.initialize(),
-        {
-          fallback: false,
-          context: { operation: 'initialize', critical: true },
-          onError: (result) => {
-            console.error('🚨 Initialization failed:', result.userMessage);
-          }
+      return await this.errorHandler.boundary(async () => await this.storage.initialize(), {
+        fallback: false,
+        context: { operation: 'initialize', critical: true },
+        onError: (result) => {
+          console.error('🚨 Initialization failed:', result.userMessage);
         }
-      );
+      });
     }
 
     return await this.storage.initialize();
@@ -100,14 +97,14 @@ class FormAutomation {
     } catch (error) {
       this.isRunning = false;
       console.error('❌ Error during form fill:', error);
-      
+
       if (this.errorHandler) {
         this.errorHandler.handle(error, {
           operation: 'detectAndFillForm',
           severity: 'high'
         });
       }
-      
+
       return { success: false, message: error.message };
     }
   }
@@ -179,7 +176,9 @@ class FormAutomation {
           }
         }
 
-        if (filled) break;
+        if (filled) {
+          break;
+        }
       }
 
       // Small delay between fields
@@ -260,7 +259,7 @@ class FormAutomation {
       let clickedCount = 0;
 
       for (const [groupName, radios] of radioGroups) {
-        if (radios.length > 0 && !radios.some(r => r.checked)) {
+        if (radios.length > 0 && !radios.some((r) => r.checked)) {
           radios[0].checked = true;
           this.filler.triggerEvents(radios[0]);
           clickedCount++;
@@ -346,7 +345,7 @@ class FormAutomation {
    * Sleep utility
    */
   async _sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
 

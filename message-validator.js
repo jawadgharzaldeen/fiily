@@ -1,12 +1,12 @@
 /**
  * Message Validator - Security layer for Chrome extension messaging
- * 
+ *
  * Prevents:
  * - External extensions sending malicious messages
  * - Message replay attacks
  * - Unauthorized sensitive operations
  * - Rate limiting abuse
- * 
+ *
  * Features:
  * - Sender ID validation
  * - Message type whitelisting per context
@@ -27,15 +27,10 @@ class MessageValidator {
         'getHealthStatus',
         'performHealthCheck'
       ],
-      
+
       // Messages from content scripts to background
-      content: [
-        'scriptInjected',
-        'formDetected',
-        'fillComplete',
-        'errorReport'
-      ],
-      
+      content: ['scriptInjected', 'formDetected', 'fillComplete', 'errorReport'],
+
       // Messages from background/popup to content scripts
       tab: [
         'fillForm',
@@ -49,35 +44,30 @@ class MessageValidator {
         'updateConfig'
       ]
     };
-    
+
     // Rate limiting: Track messages per tab/extension
     this.rateLimits = new Map();
     this.maxMessagesPerSecond = 10;
     this.rateLimitWindow = 1000; // 1 second
-    
+
     // HMAC secret (in production, this should be generated per session)
     this.hmacSecret = this._generateSecret();
-    
+
     // Sensitive operations requiring HMAC signature
-    this.sensitiveOperations = [
-      'fillForm',
-      'updateConfig',
-      'addDomain',
-      'removeDomain'
-    ];
-    
+    this.sensitiveOperations = ['fillForm', 'updateConfig', 'addDomain', 'removeDomain'];
+
     console.log('🔒 MessageValidator initialized');
   }
-  
+
   /**
    * Generate random HMAC secret on initialization
    */
   _generateSecret() {
     const array = new Uint8Array(32);
     crypto.getRandomValues(array);
-    return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+    return Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('');
   }
-  
+
   /**
    * Validate sender ID matches our extension
    */
@@ -90,7 +80,7 @@ class MessageValidator {
         code: 'INVALID_SENDER'
       };
     }
-    
+
     // Check if sender is from our extension
     if (sender.id !== chrome.runtime.id) {
       console.error('🚨 Invalid sender ID:', sender.id, 'Expected:', chrome.runtime.id);
@@ -100,10 +90,10 @@ class MessageValidator {
         code: 'EXTERNAL_SENDER'
       };
     }
-    
+
     return { valid: true };
   }
-  
+
   /**
    * Validate message action is allowed for sender context
    */
@@ -116,10 +106,10 @@ class MessageValidator {
         code: 'NO_ACTION'
       };
     }
-    
+
     // Determine sender context (extension page, content script, or tab)
     const allowedActions = this.allowedMessages[context] || [];
-    
+
     if (!allowedActions.includes(action)) {
       console.error(`🚨 Action '${action}' not allowed in context '${context}'`);
       return {
@@ -128,16 +118,16 @@ class MessageValidator {
         code: 'FORBIDDEN_ACTION'
       };
     }
-    
+
     return { valid: true };
   }
-  
+
   /**
    * Check rate limiting for sender
    */
   checkRateLimit(senderId) {
     const now = Date.now();
-    
+
     // Get or create rate limit entry
     if (!this.rateLimits.has(senderId)) {
       this.rateLimits.set(senderId, {
@@ -145,15 +135,13 @@ class MessageValidator {
         lastCleanup: now
       });
     }
-    
+
     const limitData = this.rateLimits.get(senderId);
-    
+
     // Clean old messages outside window
-    limitData.messages = limitData.messages.filter(
-      timestamp => now - timestamp < this.rateLimitWindow
-    );
+    limitData.messages = limitData.messages.filter((timestamp) => now - timestamp < this.rateLimitWindow);
     limitData.lastCleanup = now;
-    
+
     // Check if rate limit exceeded
     if (limitData.messages.length >= this.maxMessagesPerSecond) {
       console.warn(`⚠️ Rate limit exceeded for ${senderId}:`, limitData.messages.length, 'messages/second');
@@ -164,13 +152,13 @@ class MessageValidator {
         retryAfter: this.rateLimitWindow
       };
     }
-    
+
     // Add this message to tracking
     limitData.messages.push(now);
-    
+
     return { valid: true };
   }
-  
+
   /**
    * Generate HMAC signature for sensitive operations
    * @param {string} action - Message action
@@ -182,55 +170,49 @@ class MessageValidator {
     const encoder = new TextEncoder();
     const keyData = encoder.encode(this.hmacSecret);
     const messageData = encoder.encode(message);
-    
+
     // Import key for HMAC
-    const key = await crypto.subtle.importKey(
-      'raw',
-      keyData,
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign']
-    );
-    
+    const key = await crypto.subtle.importKey('raw', keyData, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+
     // Generate signature
     const signature = await crypto.subtle.sign('HMAC', key, messageData);
-    
+
     // Convert to hex string
     return Array.from(new Uint8Array(signature))
-      .map(b => b.toString(16).padStart(2, '0'))
+      .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
-  
+
   /**
    * Verify HMAC signature for sensitive operations
    */
   async verifyHMAC(action, data, timestamp, signature) {
     const expectedSignature = await this.generateHMAC(action, data, timestamp);
-    
+
     // Constant-time comparison to prevent timing attacks
     if (signature.length !== expectedSignature.length) {
       return false;
     }
-    
+
     let result = 0;
     for (let i = 0; i < signature.length; i++) {
       result |= signature.charCodeAt(i) ^ expectedSignature.charCodeAt(i);
     }
-    
+
     return result === 0;
   }
-  
+
   /**
    * Validate HMAC signature for sensitive operations
    */
   async validateHMAC(request) {
     const { action, data, timestamp, signature } = request;
-    
+
     // Check if action requires HMAC
     if (!this.sensitiveOperations.includes(action)) {
       return { valid: true }; // Not a sensitive operation
     }
-    
+
     // Check if signature provided
     if (!signature) {
       console.error(`🚨 Sensitive operation '${action}' missing HMAC signature`);
@@ -240,7 +222,7 @@ class MessageValidator {
         code: 'MISSING_HMAC'
       };
     }
-    
+
     // Check timestamp freshness (within 30 seconds)
     const now = Date.now();
     if (!timestamp || Math.abs(now - timestamp) > 30000) {
@@ -251,10 +233,10 @@ class MessageValidator {
         code: 'EXPIRED_MESSAGE'
       };
     }
-    
+
     // Verify signature
     const isValid = await this.verifyHMAC(action, data, timestamp, signature);
-    
+
     if (!isValid) {
       console.error('🚨 Invalid HMAC signature for action:', action);
       return {
@@ -263,10 +245,10 @@ class MessageValidator {
         code: 'INVALID_HMAC'
       };
     }
-    
+
     return { valid: true };
   }
-  
+
   /**
    * Determine sender context (extension, content, or tab)
    */
@@ -275,16 +257,16 @@ class MessageValidator {
     if (sender.tab) {
       return 'content';
     }
-    
+
     // If sender URL is extension URL, it's an extension page
     if (sender.url && sender.url.startsWith(chrome.runtime.getURL(''))) {
       return 'extension';
     }
-    
+
     // Default to tab context (for messages to content scripts)
     return 'tab';
   }
-  
+
   /**
    * Comprehensive message validation
    * @param {object} request - Message request
@@ -293,62 +275,60 @@ class MessageValidator {
    */
   async validate(request, sender) {
     console.log('🔍 Validating message:', request.action, 'from', sender.id);
-    
+
     // 1. Validate sender ID
     const senderValidation = this.validateSender(sender);
     if (!senderValidation.valid) {
       return senderValidation;
     }
-    
+
     // 2. Determine sender context
     const context = this.getSenderContext(sender);
     console.log('📍 Sender context:', context);
-    
+
     // 3. Validate message type for context
     const typeValidation = this.validateMessageType(request.action, context);
     if (!typeValidation.valid) {
       return typeValidation;
     }
-    
+
     // 4. Check rate limiting
     const senderId = sender.tab ? `tab-${sender.tab.id}` : 'extension';
     const rateLimitValidation = this.checkRateLimit(senderId);
     if (!rateLimitValidation.valid) {
       return rateLimitValidation;
     }
-    
+
     // 5. Validate HMAC for sensitive operations
     const hmacValidation = await this.validateHMAC(request);
     if (!hmacValidation.valid) {
       return hmacValidation;
     }
-    
+
     console.log('✅ Message validated successfully');
     return { valid: true };
   }
-  
+
   /**
    * Get rate limit stats for monitoring
    */
   getRateLimitStats() {
     const stats = {};
     const now = Date.now();
-    
+
     for (const [senderId, data] of this.rateLimits.entries()) {
-      const recentMessages = data.messages.filter(
-        timestamp => now - timestamp < this.rateLimitWindow
-      );
-      
+      const recentMessages = data.messages.filter((timestamp) => now - timestamp < this.rateLimitWindow);
+
       stats[senderId] = {
         recentMessages: recentMessages.length,
         maxAllowed: this.maxMessagesPerSecond,
         percentUsed: ((recentMessages.length / this.maxMessagesPerSecond) * 100).toFixed(1) + '%'
       };
     }
-    
+
     return stats;
   }
-  
+
   /**
    * Reset rate limits (for testing or cleanup)
    */
@@ -356,7 +336,7 @@ class MessageValidator {
     this.rateLimits.clear();
     console.log('🔄 Rate limits reset');
   }
-  
+
   /**
    * Add allowed message type dynamically
    */
@@ -364,21 +344,19 @@ class MessageValidator {
     if (!this.allowedMessages[context]) {
       this.allowedMessages[context] = [];
     }
-    
+
     if (!this.allowedMessages[context].includes(action)) {
       this.allowedMessages[context].push(action);
       console.log(`➕ Added '${action}' to ${context} whitelist`);
     }
   }
-  
+
   /**
    * Remove allowed message type
    */
   disallowMessageType(context, action) {
     if (this.allowedMessages[context]) {
-      this.allowedMessages[context] = this.allowedMessages[context].filter(
-        a => a !== action
-      );
+      this.allowedMessages[context] = this.allowedMessages[context].filter((a) => a !== action);
       console.log(`➖ Removed '${action}' from ${context} whitelist`);
     }
   }

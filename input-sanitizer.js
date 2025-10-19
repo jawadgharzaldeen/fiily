@@ -1,9 +1,9 @@
 /**
  * Input Sanitizer - ISSUE #3 FIX
- * 
+ *
  * Provides XSS protection by sanitizing all user input before filling form fields
  * Uses DOMPurify library for secure HTML sanitization
- * 
+ *
  * Security improvement: Prevents XSS attacks via malicious field data
  */
 
@@ -11,7 +11,7 @@ class InputSanitizer {
   constructor() {
     this.DOMPurify = typeof window !== 'undefined' && window.DOMPurify ? window.DOMPurify : null;
     this.enabled = true;
-    
+
     if (!this.DOMPurify) {
       console.warn('⚠️ DOMPurify not available, sanitization disabled');
       this.enabled = false;
@@ -83,7 +83,7 @@ class InputSanitizer {
     const sanitized = this.DOMPurify.sanitize(url, {
       ALLOWED_TAGS: [],
       ALLOWED_ATTR: [],
-      ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i
+      ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i
     });
 
     return sanitized;
@@ -153,7 +153,7 @@ class InputSanitizer {
       /onload\s*=/i
     ];
 
-    return xssPatterns.some(pattern => pattern.test(input));
+    return xssPatterns.some((pattern) => pattern.test(input));
   }
 
   /**

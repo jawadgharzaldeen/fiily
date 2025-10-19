@@ -23,26 +23,23 @@ class FormAutomation {
       console.log('ℹ️ Already initialized');
       return true;
     }
-    
+
     console.log('🔧 Initializing FormAutomation...');
-    
+
     // Use error boundary if available
     if (this.errorHandler) {
-      return await this.errorHandler.boundary(
-        async () => await this._initializeCore(),
-        {
-          fallback: false,
-          context: { operation: 'initialize', critical: true },
-          onError: (result) => {
-            console.error('🚨 Initialization failed:', result.userMessage);
-          }
+      return await this.errorHandler.boundary(async () => await this._initializeCore(), {
+        fallback: false,
+        context: { operation: 'initialize', critical: true },
+        onError: (result) => {
+          console.error('🚨 Initialization failed:', result.userMessage);
         }
-      );
+      });
     }
-    
+
     return await this._initializeCore();
   }
-  
+
   // Core initialization logic
   async _initializeCore() {
     try {
@@ -50,16 +47,17 @@ class FormAutomation {
       if (this.configLoader) {
         console.log('📦 Loading from JSON configuration files...');
         const configs = await this.configLoader.loadConfigs();
-        
+
         // Check storage controller for user overrides
         if (this.storageController) {
           const storedMappings = await this.storageController.getAllMappings();
           const storedInputTypes = await this.storageController.getAllInputTypes();
-          
+
           // Merge JSON configs with storage (storage takes precedence)
           this.fieldMappings = Object.keys(storedMappings).length > 0 ? storedMappings : configs.fieldMappings;
-          this.inputTypesConfig = Object.keys(storedInputTypes).length > 0 ? storedInputTypes : configs.inputTypesConfig;
-          
+          this.inputTypesConfig =
+            Object.keys(storedInputTypes).length > 0 ? storedInputTypes : configs.inputTypesConfig;
+
           console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings`);
           console.log(`✅ Loaded ${Object.keys(this.inputTypesConfig).length} input type categories`);
         } else {
@@ -81,7 +79,7 @@ class FormAutomation {
       } else {
         throw new Error('No field mappings available - critical initialization failure');
       }
-      
+
       // Load input types configuration
       if (!this.inputTypesConfig || Object.keys(this.inputTypesConfig).length === 0) {
         if (this.storageController) {
@@ -90,9 +88,9 @@ class FormAutomation {
             console.log('✅ Loaded input types configuration from storage controller');
           } catch (error) {
             if (this.errorHandler) {
-              this.errorHandler.handle(error, { 
-                operation: 'loadInputTypes', 
-                severity: 'medium' 
+              this.errorHandler.handle(error, {
+                operation: 'loadInputTypes',
+                severity: 'medium'
               });
             }
             console.warn('⚠️ Could not load input types from storage controller:', error);
@@ -106,7 +104,7 @@ class FormAutomation {
           console.log('✅ Using default INPUT_TYPES_CONFIG');
         }
       }
-      
+
       // ISSUE #1 FIX: Build field index for fast lookups
       if (this.fieldIndexer) {
         const indexStartTime = performance.now();
@@ -114,24 +112,23 @@ class FormAutomation {
         const indexEndTime = performance.now();
         console.log(`⚡ Field index built: ${fieldCount} fields in ${(indexEndTime - indexStartTime).toFixed(2)}ms`);
       }
-      
+
       this.initialized = true;
       console.log('✅ Initialization complete!');
       return true;
-      
     } catch (error) {
       console.error('❌ Initialization error:', error);
-      
+
       // ISSUE #4 FIX: Structured error handling with recovery
       if (this.errorHandler) {
-        const result = this.errorHandler.handle(error, { 
+        const result = this.errorHandler.handle(error, {
           operation: 'initialize',
-          critical: true 
+          critical: true
         });
-        
+
         console.error('🚨 Error details:', result.userMessage);
       }
-      
+
       // Try fallback to default mappings
       if (typeof FIELD_MAPPINGS !== 'undefined') {
         this.fieldMappings = FIELD_MAPPINGS;
@@ -139,7 +136,7 @@ class FormAutomation {
         this.initialized = true;
         return true;
       }
-      
+
       this.initialized = false;
       throw error;
     }
@@ -148,7 +145,7 @@ class FormAutomation {
   // Fill checkbox or radio button
   async fillCheckbox(selector, shouldCheck = true) {
     const input = document.querySelector(selector);
-    
+
     if (!input) {
       console.log(`⏭️  Checkbox not found: ${selector}`);
       return false;
@@ -162,7 +159,7 @@ class FormAutomation {
 
     // Set checked state
     input.checked = shouldCheck;
-    
+
     // Trigger events
     input.dispatchEvent(new Event('change', { bubbles: true }));
     input.dispatchEvent(new Event('click', { bubbles: true }));
@@ -174,7 +171,7 @@ class FormAutomation {
   // Handle file upload (can't set files via script, but can provide message)
   async handleFileInput(selector, message = 'File upload required') {
     const input = document.querySelector(selector);
-    
+
     if (!input) {
       console.log(`⏭️  File input not found: ${selector}`);
       return false;
@@ -192,7 +189,7 @@ class FormAutomation {
   // Fill date input
   async fillDate(selector, dateValue) {
     const input = document.querySelector(selector);
-    
+
     if (!input) {
       console.log(`⏭️  Date input not found: ${selector}`);
       return false;
@@ -205,7 +202,7 @@ class FormAutomation {
 
     // Set date value (format: YYYY-MM-DD)
     input.value = dateValue;
-    
+
     // Trigger events
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -217,7 +214,7 @@ class FormAutomation {
   // Fill range/slider input
   async fillRange(selector, value) {
     const input = document.querySelector(selector);
-    
+
     if (!input) {
       console.log(`⏭️  Range input not found: ${selector}`);
       return false;
@@ -230,7 +227,7 @@ class FormAutomation {
 
     // Set value
     input.value = value;
-    
+
     // Trigger events
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -242,7 +239,7 @@ class FormAutomation {
   // Fill color picker
   async fillColor(selector, colorValue) {
     const input = document.querySelector(selector);
-    
+
     if (!input) {
       console.log(`⏭️  Color input not found: ${selector}`);
       return false;
@@ -255,7 +252,7 @@ class FormAutomation {
 
     // Set color value (format: #RRGGBB)
     input.value = colorValue;
-    
+
     // Trigger events
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -292,7 +289,7 @@ class FormAutomation {
     element.value = stringValue;
     element.dispatchEvent(new Event('input', { bubbles: true }));
     element.dispatchEvent(new Event('change', { bubbles: true }));
-    
+
     console.log(`✅ Filled: ${selector} = "${stringValue.substring(0, 30)}..."`);
     return true;
   }
@@ -320,7 +317,7 @@ class FormAutomation {
     element.value = sanitizedValue;
     element.dispatchEvent(new Event('input', { bubbles: true }));
     element.dispatchEvent(new Event('change', { bubbles: true }));
-    
+
     console.log(`✅ Filled: ${selector} = "${sanitizedValue.substring(0, 30)}..."`);
     return true;
   }
@@ -342,36 +339,34 @@ class FormAutomation {
     // Helper function to find and select option
     const trySelectOption = () => {
       // Try to find by value
-      let option = Array.from(element.options).find(opt => opt.value === value);
-      
+      let option = Array.from(element.options).find((opt) => opt.value === value);
+
       // If not found, try by text
       if (!option) {
-        option = Array.from(element.options).find(opt => 
-          opt.text.toLowerCase().includes(value.toLowerCase())
-        );
+        option = Array.from(element.options).find((opt) => opt.text.toLowerCase().includes(value.toLowerCase()));
       }
-      
+
       if (option) {
         element.value = option.value;
-        
+
         // Trigger multiple events for compatibility with custom select boxes
         element.dispatchEvent(new Event('change', { bubbles: true }));
         element.dispatchEvent(new Event('input', { bubbles: true }));
         element.dispatchEvent(new Event('click', { bubbles: true }));
-        
+
         // Update custom select box label if it exists (common pattern)
         const customLabel = element.parentElement?.querySelector('.select-box-label');
         if (customLabel) {
           customLabel.textContent = option.text;
           console.log(`✅ Updated custom select box label: "${option.text}"`);
         }
-        
+
         // Trigger jQuery change event if jQuery is available
         if (typeof jQuery !== 'undefined') {
           jQuery(element).trigger('change');
-          console.log(`✅ Triggered jQuery change event`);
+          console.log('✅ Triggered jQuery change event');
         }
-        
+
         console.log(`✅ Selected: ${selector} = "${option.text}"`);
         return true;
       }
@@ -382,7 +377,7 @@ class FormAutomation {
     if (trySelectOption()) {
       return true;
     }
-    
+
     console.log(`❌ Option not found for: ${selector} = ${value}`);
     return false;
   }
@@ -392,7 +387,7 @@ class FormAutomation {
    * @param {number} ms - Milliseconds to sleep
    */
   async sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   // Upload file (simulation)
@@ -407,17 +402,17 @@ class FormAutomation {
   async fillAllFieldsOnPage() {
     // Ensure initialized
     await this.initialize();
-    
+
     // ISSUE #1 FIX: Performance measurement
     const fillStartTime = performance.now();
     console.log('🔄 Scanning page for fillable fields...');
-    
+
     let filledCount = 0;
     const filledFields = [];
 
     // ISSUE #1 FIX: Use FieldIndexer for optimized lookups if available
     const useIndexer = this.fieldIndexer && this.fieldIndexer.indexed;
-    
+
     if (useIndexer) {
       console.log('⚡ Using optimized field index for fast lookups');
     } else {
@@ -427,8 +422,10 @@ class FormAutomation {
     // Loop through each field mapping
     for (const [fieldKey, fieldConfig] of Object.entries(this.fieldMappings)) {
       const { data, selectors } = fieldConfig;
-      
-      if (!data || !selectors) continue;
+
+      if (!data || !selectors) {
+        continue;
+      }
 
       // Try each possible selector variation for this field
       for (const selector of selectors) {
@@ -442,7 +439,9 @@ class FormAutomation {
           element = document.querySelector(selector);
         }
 
-        if (!element) continue;
+        if (!element) {
+          continue;
+        }
 
         const tagName = element.tagName.toLowerCase();
         const inputType = element.type ? element.type.toLowerCase() : tagName;
@@ -502,24 +501,26 @@ class FormAutomation {
           }
         }
 
-        if (filled) break;
+        if (filled) {
+          break;
+        }
       }
     }
 
     // ISSUE #1 FIX: Performance measurement
     const fillEndTime = performance.now();
     const fillDuration = (fillEndTime - fillStartTime).toFixed(2);
-    
+
     console.log(`✅ Filled ${filledCount} field(s) in ${fillDuration}ms!`);
     if (filledFields.length > 0) {
       console.log('📋 Filled fields:', filledFields.join(', '));
     }
-    
+
     // ISSUE #1 FIX: Log performance improvement
     if (useIndexer) {
       console.log(`⚡ Performance: ${fillDuration}ms (optimized with field indexer)`);
     }
-    
+
     return filledCount;
   }
 
@@ -534,33 +535,33 @@ class FormAutomation {
 
     try {
       console.log('� Scanning page for fields...');
-      
+
       const filledCount = await this.fillAllFieldsOnPage();
 
       if (filledCount > 0) {
-        return { 
-          success: true, 
-          message: `✅ Filled ${filledCount} field(s) successfully!` 
+        return {
+          success: true,
+          message: `✅ Filled ${filledCount} field(s) successfully!`
         };
       } else {
         return { success: false, message: 'No fillable fields found on this page' };
       }
     } catch (error) {
       console.error('Error during form automation:', error);
-      
+
       // ISSUE #4 FIX: Structured error handling
       if (this.errorHandler) {
-        const result = this.errorHandler.handle(error, { 
+        const result = this.errorHandler.handle(error, {
           operation: 'detectAndFillForm',
           severity: 'high'
         });
-        return { 
-          success: false, 
+        return {
+          success: false,
           message: result.userMessage,
-          errorDetails: result.error 
+          errorDetails: result.error
         };
       }
-      
+
       return { success: false, message: 'Error: ' + error.message };
     } finally {
       this.isRunning = false;
@@ -571,21 +572,23 @@ class FormAutomation {
   async getFormStats() {
     // Ensure initialized
     await this.initialize();
-    
+
     // Count all input, textarea, and select fields on page
-    const inputs = document.querySelectorAll('input[name]:not([type="hidden"]):not([type="submit"]):not([type="button"])');
+    const inputs = document.querySelectorAll(
+      'input[name]:not([type="hidden"]):not([type="submit"]):not([type="button"])'
+    );
     const textareas = document.querySelectorAll('textarea[name]');
     const selects = document.querySelectorAll('select[name]');
-    
+
     const totalFields = inputs.length + textareas.length + selects.length;
-    
+
     const stats = {
       totalFields: totalFields,
       inputs: inputs.length,
       textareas: textareas.length,
       selects: selects.length
     };
-    
+
     return stats;
   }
 
@@ -593,35 +596,33 @@ class FormAutomation {
   async autoSelectAllDropdowns() {
     await this.initialize();
     console.log('📋 Auto-selecting all dropdowns on page...');
-    
+
     const selects = document.querySelectorAll('select');
     let selectedCount = 0;
-    
+
     for (const select of selects) {
       // Skip if already has a value selected
       if (select.value && select.value !== '') {
         continue;
       }
-      
+
       // Get all non-empty options (skip placeholder options)
-      const validOptions = Array.from(select.options).filter(opt => 
-        opt.value && opt.value !== '' && !opt.disabled
-      );
-      
+      const validOptions = Array.from(select.options).filter((opt) => opt.value && opt.value !== '' && !opt.disabled);
+
       if (validOptions.length > 0) {
         // Select first valid option
         const firstOption = validOptions[0];
         select.value = firstOption.value;
-        
+
         // Trigger events
         select.dispatchEvent(new Event('change', { bubbles: true }));
         select.dispatchEvent(new Event('input', { bubbles: true }));
-        
+
         console.log(`✅ Auto-selected: ${select.name || select.id || 'unnamed select'} = "${firstOption.text}"`);
         selectedCount++;
       }
     }
-    
+
     if (selectedCount > 0) {
       return { success: true, message: `Auto-selected ${selectedCount} dropdown(s)` };
     } else {
@@ -633,27 +634,27 @@ class FormAutomation {
   async autoCheckAllBoxes() {
     await this.initialize();
     console.log('☑️ Auto-checking all checkboxes on page...');
-    
+
     const checkboxes = document.querySelectorAll('input[type="checkbox"]');
     let checkedCount = 0;
-    
+
     for (const checkbox of checkboxes) {
       // Skip if already checked
       if (checkbox.checked) {
         continue;
       }
-      
+
       // Check the checkbox
       checkbox.checked = true;
-      
+
       // Trigger events
       checkbox.dispatchEvent(new Event('change', { bubbles: true }));
       checkbox.dispatchEvent(new Event('click', { bubbles: true }));
-      
+
       console.log(`✅ Auto-checked: ${checkbox.name || checkbox.id || 'unnamed checkbox'}`);
       checkedCount++;
     }
-    
+
     if (checkedCount > 0) {
       return { success: true, message: `Auto-checked ${checkedCount} checkbox(es)` };
     } else {
@@ -665,11 +666,11 @@ class FormAutomation {
   async autoClickRadioButtons() {
     await this.initialize();
     console.log('🔘 Auto-clicking radio buttons...');
-    
+
     const radios = document.querySelectorAll('input[type="radio"]');
     const radioGroups = {};
     let clickedCount = 0;
-    
+
     // Group radios by name
     for (const radio of radios) {
       const groupName = radio.name || 'unnamed';
@@ -678,26 +679,26 @@ class FormAutomation {
       }
       radioGroups[groupName].push(radio);
     }
-    
+
     // Click first unchecked radio in each group
     for (const [groupName, radioList] of Object.entries(radioGroups)) {
       // Check if any radio is already selected
-      const hasSelection = radioList.some(r => r.checked);
-      
+      const hasSelection = radioList.some((r) => r.checked);
+
       if (!hasSelection && radioList.length > 0) {
         // Click the first radio button
         const firstRadio = radioList[0];
         firstRadio.checked = true;
-        
+
         // Trigger events
         firstRadio.dispatchEvent(new Event('change', { bubbles: true }));
         firstRadio.dispatchEvent(new Event('click', { bubbles: true }));
-        
+
         console.log(`✅ Auto-clicked radio: ${groupName} (${firstRadio.value || 'first option'})`);
         clickedCount++;
       }
     }
-    
+
     if (clickedCount > 0) {
       return { success: true, message: `Auto-clicked ${clickedCount} radio button(s)` };
     } else {
@@ -709,11 +710,13 @@ class FormAutomation {
   async clearAllFields() {
     await this.initialize();
     console.log('🧹 Clearing all form fields...');
-    
+
     let clearedCount = 0;
-    
+
     // Clear text inputs
-    const textInputs = document.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="url"], input[type="search"], input:not([type])');
+    const textInputs = document.querySelectorAll(
+      'input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="url"], input[type="search"], input:not([type])'
+    );
     for (const input of textInputs) {
       if (input.value) {
         input.value = '';
@@ -722,7 +725,7 @@ class FormAutomation {
         clearedCount++;
       }
     }
-    
+
     // Clear textareas
     const textareas = document.querySelectorAll('textarea');
     for (const textarea of textareas) {
@@ -733,7 +736,7 @@ class FormAutomation {
         clearedCount++;
       }
     }
-    
+
     // Reset selects to first option
     const selects = document.querySelectorAll('select');
     for (const select of selects) {
@@ -743,7 +746,7 @@ class FormAutomation {
         clearedCount++;
       }
     }
-    
+
     // Uncheck checkboxes
     const checkboxes = document.querySelectorAll('input[type="checkbox"]');
     for (const checkbox of checkboxes) {
@@ -753,7 +756,7 @@ class FormAutomation {
         clearedCount++;
       }
     }
-    
+
     // Uncheck radio buttons
     const radios = document.querySelectorAll('input[type="radio"]');
     for (const radio of radios) {
@@ -763,7 +766,7 @@ class FormAutomation {
         clearedCount++;
       }
     }
-    
+
     if (clearedCount > 0) {
       console.log(`✅ Cleared ${clearedCount} field(s)`);
       return { success: true, message: `Cleared ${clearedCount} field(s)` };
@@ -776,7 +779,7 @@ class FormAutomation {
   async focusFirstField() {
     await this.initialize();
     console.log('🎯 Focusing first fillable field...');
-    
+
     // Try to find first visible input, textarea, or select
     const selectors = [
       'input[type="text"]:not([disabled]):not([readonly])',
@@ -788,27 +791,29 @@ class FormAutomation {
       'textarea:not([disabled]):not([readonly])',
       'select:not([disabled])'
     ];
-    
+
     for (const selector of selectors) {
       const elements = document.querySelectorAll(selector);
       for (const element of elements) {
         // Check if element is visible
         const rect = element.getBoundingClientRect();
-        const isVisible = rect.width > 0 && rect.height > 0 && 
-                         window.getComputedStyle(element).visibility !== 'hidden' &&
-                         window.getComputedStyle(element).display !== 'none';
-        
+        const isVisible =
+          rect.width > 0 &&
+          rect.height > 0 &&
+          window.getComputedStyle(element).visibility !== 'hidden' &&
+          window.getComputedStyle(element).display !== 'none';
+
         if (isVisible) {
           element.focus();
           element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          
+
           const fieldName = element.name || element.id || element.placeholder || 'first field';
           console.log(`✅ Focused on: ${fieldName}`);
           return { success: true, message: `Focused on: ${fieldName}` };
         }
       }
     }
-    
+
     return { success: false, message: 'No focusable field found' };
   }
 
@@ -816,7 +821,7 @@ class FormAutomation {
   async clickSubmitButton() {
     await this.initialize();
     console.log('🚀 Looking for submit button...');
-    
+
     // Try various submit button selectors
     const selectors = [
       'button[type="submit"]',
@@ -825,14 +830,14 @@ class FormAutomation {
       'button.btn-submit',
       'a.submit'
     ];
-    
+
     // Try exact selectors first
     for (const selector of selectors) {
       const button = document.querySelector(selector);
       if (button && !button.disabled) {
         const rect = button.getBoundingClientRect();
         const isVisible = rect.width > 0 && rect.height > 0;
-        
+
         if (isVisible) {
           button.click();
           const buttonText = button.textContent || button.value || 'Submit';
@@ -841,19 +846,19 @@ class FormAutomation {
         }
       }
     }
-    
+
     // Try finding buttons by text content
     const buttons = document.querySelectorAll('button, input[type="button"], a.btn');
     const submitKeywords = ['submit', 'send', 'continue', 'next', 'post', 'save', 'apply'];
-    
+
     for (const button of buttons) {
       const text = (button.textContent || button.value || '').toLowerCase();
-      const hasSubmitKeyword = submitKeywords.some(keyword => text.includes(keyword));
-      
+      const hasSubmitKeyword = submitKeywords.some((keyword) => text.includes(keyword));
+
       if (hasSubmitKeyword && !button.disabled) {
         const rect = button.getBoundingClientRect();
         const isVisible = rect.width > 0 && rect.height > 0;
-        
+
         if (isVisible) {
           button.click();
           const buttonText = button.textContent || button.value || 'Submit';
@@ -862,7 +867,7 @@ class FormAutomation {
         }
       }
     }
-    
+
     return { success: false, message: 'Submit button not found' };
   }
 }
@@ -871,7 +876,7 @@ class FormAutomation {
 const automation = new FormAutomation();
 
 // Pre-initialize the automation on page load
-(async function() {
+(async function () {
   try {
     await automation.initialize();
     console.log('✅ Universal Form Automation Ready! 🚀');
@@ -884,21 +889,21 @@ const automation = new FormAutomation();
 // Listen for messages from popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   console.log('📨 Message received:', request.action);
-  
+
   // ISSUE #8 FIX: Validate message before processing
   (async () => {
     try {
       // Validate sender is from our extension
       if (!sender || sender.id !== chrome.runtime.id) {
         console.error('🚨 Invalid sender:', sender?.id);
-        sendResponse({ 
-          success: false, 
+        sendResponse({
+          success: false,
           message: 'Invalid sender',
           code: 'INVALID_SENDER'
         });
         return;
       }
-      
+
       // Check if messageValidator is available
       if (typeof messageValidator === 'undefined') {
         console.warn('⚠️ Message validator not loaded, using basic validation');
@@ -906,151 +911,174 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       } else {
         // Full validation using MessageValidator
         const validation = await messageValidator.validate(request, sender);
-        
+
         if (!validation.valid) {
           console.error('🚨 Message validation failed:', validation.error);
-          sendResponse({ 
-            success: false, 
+          sendResponse({
+            success: false,
             message: validation.error,
             code: validation.code
           });
           return;
         }
       }
-      
+
       // Message validated - process action
       if (request.action === 'fillForm') {
         if (automation) {
           console.log('🚀 Starting form fill...');
-          automation.detectAndFillForm().then(result => {
-            console.log('📤 Sending result:', result);
-            sendResponse(result);
-          }).catch(error => {
-            console.error('❌ Fill error:', error);
-            sendResponse({ success: false, message: error.message });
-          });
+          automation
+            .detectAndFillForm()
+            .then((result) => {
+              console.log('📤 Sending result:', result);
+              sendResponse(result);
+            })
+            .catch((error) => {
+              console.error('❌ Fill error:', error);
+              sendResponse({ success: false, message: error.message });
+            });
           return true; // Keep channel open for async response
         } else {
           sendResponse({ success: false, message: 'Automation not initialized' });
         }
       }
-      
+
       if (request.action === 'getFormStats') {
         if (automation) {
           console.log('🔍 Getting form stats...');
-          automation.getFormStats().then(stats => {
-            console.log('📊 Stats:', stats);
-            sendResponse({ success: true, stats });
-          }).catch(error => {
-            console.error('❌ Stats error:', error);
-            sendResponse({ success: false, message: error.message });
-          });
+          automation
+            .getFormStats()
+            .then((stats) => {
+              console.log('📊 Stats:', stats);
+              sendResponse({ success: true, stats });
+            })
+            .catch((error) => {
+              console.error('❌ Stats error:', error);
+              sendResponse({ success: false, message: error.message });
+            });
           return true; // Keep channel open for async response
         } else {
           sendResponse({ success: false, message: 'Automation not initialized' });
         }
       }
-      
+
       if (request.action === 'updateConfig') {
         // Configuration updates can be handled if needed for custom data
         sendResponse({ success: true, message: 'Using universal field mappings' });
       }
-      
+
       if (request.action === 'autoSelectDropdowns') {
         if (automation) {
           console.log('📋 Auto-selecting dropdowns...');
-          automation.autoSelectAllDropdowns().then(result => {
-            sendResponse(result);
-          }).catch(error => {
-            console.error('❌ Auto-select error:', error);
-            sendResponse({ success: false, message: error.message });
-          });
+          automation
+            .autoSelectAllDropdowns()
+            .then((result) => {
+              sendResponse(result);
+            })
+            .catch((error) => {
+              console.error('❌ Auto-select error:', error);
+              sendResponse({ success: false, message: error.message });
+            });
           return true;
         } else {
           sendResponse({ success: false, message: 'Automation not initialized' });
         }
       }
-      
+
       if (request.action === 'autoCheckBoxes') {
         if (automation) {
           console.log('☑️ Auto-checking checkboxes...');
-          automation.autoCheckAllBoxes().then(result => {
-            sendResponse(result);
-          }).catch(error => {
-            console.error('❌ Auto-check error:', error);
-            sendResponse({ success: false, message: error.message });
-          });
+          automation
+            .autoCheckAllBoxes()
+            .then((result) => {
+              sendResponse(result);
+            })
+            .catch((error) => {
+              console.error('❌ Auto-check error:', error);
+              sendResponse({ success: false, message: error.message });
+            });
           return true;
         } else {
           sendResponse({ success: false, message: 'Automation not initialized' });
         }
       }
-      
+
       if (request.action === 'autoClickRadios') {
         if (automation) {
           console.log('🔘 Auto-clicking radio buttons...');
-          automation.autoClickRadioButtons().then(result => {
-            sendResponse(result);
-          }).catch(error => {
-            console.error('❌ Auto-radio error:', error);
-            sendResponse({ success: false, message: error.message });
-          });
+          automation
+            .autoClickRadioButtons()
+            .then((result) => {
+              sendResponse(result);
+            })
+            .catch((error) => {
+              console.error('❌ Auto-radio error:', error);
+              sendResponse({ success: false, message: error.message });
+            });
           return true;
         } else {
           sendResponse({ success: false, message: 'Automation not initialized' });
         }
       }
-      
+
       if (request.action === 'clearForm') {
         if (automation) {
           console.log('🧹 Clearing form...');
-          automation.clearAllFields().then(result => {
-            sendResponse(result);
-          }).catch(error => {
-            console.error('❌ Clear error:', error);
-            sendResponse({ success: false, message: error.message });
-          });
+          automation
+            .clearAllFields()
+            .then((result) => {
+              sendResponse(result);
+            })
+            .catch((error) => {
+              console.error('❌ Clear error:', error);
+              sendResponse({ success: false, message: error.message });
+            });
           return true;
         } else {
           sendResponse({ success: false, message: 'Automation not initialized' });
         }
       }
-      
+
       if (request.action === 'focusFirstField') {
         if (automation) {
           console.log('🎯 Focusing first field...');
-          automation.focusFirstField().then(result => {
-            sendResponse(result);
-          }).catch(error => {
-            console.error('❌ Focus error:', error);
-            sendResponse({ success: false, message: error.message });
-          });
+          automation
+            .focusFirstField()
+            .then((result) => {
+              sendResponse(result);
+            })
+            .catch((error) => {
+              console.error('❌ Focus error:', error);
+              sendResponse({ success: false, message: error.message });
+            });
           return true;
         } else {
           sendResponse({ success: false, message: 'Automation not initialized' });
         }
       }
-      
+
       if (request.action === 'clickSubmit') {
         if (automation) {
           console.log('🚀 Clicking submit...');
-          automation.clickSubmitButton().then(result => {
-            sendResponse(result);
-          }).catch(error => {
-            console.error('❌ Submit click error:', error);
-            sendResponse({ success: false, message: error.message });
-          });
+          automation
+            .clickSubmitButton()
+            .then((result) => {
+              sendResponse(result);
+            })
+            .catch((error) => {
+              console.error('❌ Submit click error:', error);
+              sendResponse({ success: false, message: error.message });
+            });
           return true;
         } else {
           sendResponse({ success: false, message: 'Automation not initialized' });
         }
       }
-      
     } catch (error) {
       console.error('❌ Message handler error:', error);
       sendResponse({ success: false, message: error.message });
     }
   })();
-  
+
   return true;
 });

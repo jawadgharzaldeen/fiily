@@ -1,9 +1,9 @@
 /**
  * Error Handler - ISSUE #4 FIX
- * 
+ *
  * Provides centralized error handling and recovery for the extension
  * Tracks error rates, logs errors, and provides user-facing messages
- * 
+ *
  * Features:
  * - Structured error logging
  * - Error recovery mechanisms
@@ -19,7 +19,7 @@ class ErrorHandler {
     this.errorCounts = {};
     this.lastErrorTime = {};
     this.storageKey = 'errorTracking';
-    
+
     // Error severity levels
     this.SEVERITY = {
       LOW: 'low',
@@ -27,7 +27,7 @@ class ErrorHandler {
       HIGH: 'high',
       CRITICAL: 'critical'
     };
-    
+
     // Initialize
     this.loadErrorStats();
     console.log('✅ Error Handler initialized');
@@ -41,22 +41,22 @@ class ErrorHandler {
    */
   handle(error, context = {}) {
     const errorDetails = this._createErrorDetails(error, context);
-    
+
     // Log the error
     this._logError(errorDetails);
-    
+
     // Track error statistics
     this._trackError(errorDetails);
-    
+
     // Determine user-facing message
     const userMessage = this._getUserMessage(errorDetails);
-    
+
     // Determine recovery action
     const recovery = this._getRecoveryAction(errorDetails);
-    
+
     // Log to console with appropriate level
     this._consoleLog(errorDetails);
-    
+
     return {
       error: errorDetails,
       userMessage,
@@ -71,7 +71,7 @@ class ErrorHandler {
    */
   _createErrorDetails(error, context) {
     const timestamp = new Date().toISOString();
-    
+
     let message, stack, name;
     if (error instanceof Error) {
       message = error.message;
@@ -82,10 +82,10 @@ class ErrorHandler {
       stack = new Error().stack;
       name = 'CustomError';
     }
-    
+
     // Determine severity
     const severity = this._determineSeverity(error, context);
-    
+
     return {
       timestamp,
       name,
@@ -103,34 +103,22 @@ class ErrorHandler {
    */
   _determineSeverity(error, context) {
     const message = error.message || String(error);
-    
+
     // Critical errors
-    if (
-      message.includes('storage') ||
-      message.includes('initialization') ||
-      context.critical === true
-    ) {
+    if (message.includes('storage') || message.includes('initialization') || context.critical === true) {
       return this.SEVERITY.CRITICAL;
     }
-    
+
     // High severity
-    if (
-      message.includes('security') ||
-      message.includes('XSS') ||
-      message.includes('permission')
-    ) {
+    if (message.includes('security') || message.includes('XSS') || message.includes('permission')) {
       return this.SEVERITY.HIGH;
     }
-    
+
     // Medium severity
-    if (
-      message.includes('field') ||
-      message.includes('selector') ||
-      message.includes('validation')
-    ) {
+    if (message.includes('field') || message.includes('selector') || message.includes('validation')) {
       return this.SEVERITY.MEDIUM;
     }
-    
+
     // Low severity (default)
     return this.SEVERITY.LOW;
   }
@@ -141,7 +129,7 @@ class ErrorHandler {
    */
   _logError(errorDetails) {
     this.errorLog.unshift(errorDetails);
-    
+
     // Limit log size
     if (this.errorLog.length > this.maxLogSize) {
       this.errorLog = this.errorLog.slice(0, this.maxLogSize);
@@ -154,13 +142,13 @@ class ErrorHandler {
    */
   _trackError(errorDetails) {
     const errorType = errorDetails.name;
-    
+
     // Increment count
     this.errorCounts[errorType] = (this.errorCounts[errorType] || 0) + 1;
-    
+
     // Update last occurrence time
     this.lastErrorTime[errorType] = errorDetails.timestamp;
-    
+
     // Persist to storage (debounced)
     this._saveErrorStats();
   }
@@ -171,17 +159,17 @@ class ErrorHandler {
    */
   _getUserMessage(errorDetails) {
     const { severity, message, context } = errorDetails;
-    
+
     // Critical errors
     if (severity === this.SEVERITY.CRITICAL) {
       return 'A critical error occurred. Please reload the extension.';
     }
-    
+
     // High severity
     if (severity === this.SEVERITY.HIGH) {
       return 'An important error occurred. Some features may not work correctly.';
     }
-    
+
     // Medium severity
     if (severity === this.SEVERITY.MEDIUM) {
       if (message.includes('field')) {
@@ -189,7 +177,7 @@ class ErrorHandler {
       }
       return 'An error occurred while processing the form.';
     }
-    
+
     // Low severity
     return 'A minor issue occurred. You can continue using the extension.';
   }
@@ -200,7 +188,7 @@ class ErrorHandler {
    */
   _getRecoveryAction(errorDetails) {
     const { message, severity } = errorDetails;
-    
+
     // Storage errors
     if (message.includes('storage')) {
       return {
@@ -209,7 +197,7 @@ class ErrorHandler {
         automatic: false
       };
     }
-    
+
     // Initialization errors
     if (message.includes('initialization')) {
       return {
@@ -218,7 +206,7 @@ class ErrorHandler {
         automatic: true
       };
     }
-    
+
     // Field errors (can continue)
     if (message.includes('field') || message.includes('selector')) {
       return {
@@ -227,7 +215,7 @@ class ErrorHandler {
         automatic: true
       };
     }
-    
+
     // Security errors (stop processing)
     if (severity === this.SEVERITY.HIGH) {
       return {
@@ -236,7 +224,7 @@ class ErrorHandler {
         automatic: true
       };
     }
-    
+
     return null;
   }
 
@@ -246,9 +234,9 @@ class ErrorHandler {
    */
   _consoleLog(errorDetails) {
     const { severity, message, stack, context } = errorDetails;
-    
+
     const logMessage = `[${severity.toUpperCase()}] ${message}`;
-    
+
     switch (severity) {
       case this.SEVERITY.CRITICAL:
       case this.SEVERITY.HIGH:
@@ -280,14 +268,14 @@ class ErrorHandler {
     if (this._saveTimeout) {
       clearTimeout(this._saveTimeout);
     }
-    
+
     this._saveTimeout = setTimeout(() => {
       const stats = {
         counts: this.errorCounts,
         lastErrors: this.lastErrorTime,
         lastUpdated: new Date().toISOString()
       };
-      
+
       if (typeof chrome !== 'undefined' && chrome.storage) {
         chrome.storage.local.set({ [this.storageKey]: stats }, () => {
           console.log('📊 Error statistics saved');
@@ -303,7 +291,7 @@ class ErrorHandler {
     if (typeof chrome === 'undefined' || !chrome.storage) {
       return;
     }
-    
+
     return new Promise((resolve) => {
       chrome.storage.local.get([this.storageKey], (result) => {
         if (result[this.storageKey]) {
@@ -336,7 +324,7 @@ class ErrorHandler {
    * @returns {Array} Filtered errors
    */
   getErrorsBySeverity(severity) {
-    return this.errorLog.filter(err => err.severity === severity);
+    return this.errorLog.filter((err) => err.severity === severity);
   }
 
   /**
@@ -353,7 +341,7 @@ class ErrorHandler {
   clearStats() {
     this.errorCounts = {};
     this.lastErrorTime = {};
-    
+
     if (typeof chrome !== 'undefined' && chrome.storage) {
       chrome.storage.local.remove([this.storageKey], () => {
         console.log('🧹 Error statistics cleared');
@@ -373,11 +361,11 @@ class ErrorHandler {
         return await fn(...args);
       } catch (error) {
         const result = this.handle(error, context);
-        
+
         // Auto-recover if possible
         if (result.canRecover && result.recovery.automatic) {
           console.log(`🔄 Auto-recovering: ${result.recovery.action}`);
-          
+
           switch (result.recovery.action) {
             case 'retry_init':
               // Could implement retry logic here
@@ -390,7 +378,7 @@ class ErrorHandler {
               throw error;
           }
         }
-        
+
         throw error;
       }
     };
@@ -403,22 +391,18 @@ class ErrorHandler {
    * @returns {Promise} Result or fallback
    */
   async boundary(fn, options = {}) {
-    const {
-      fallback = null,
-      onError = null,
-      context = {}
-    } = options;
-    
+    const { fallback = null, onError = null, context = {} } = options;
+
     try {
       return await fn();
     } catch (error) {
       const result = this.handle(error, context);
-      
+
       // Call custom error handler if provided
       if (onError) {
         await onError(result);
       }
-      
+
       // Return fallback value
       return fallback;
     }

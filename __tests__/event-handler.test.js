@@ -105,9 +105,7 @@ describe('EventHandler', () => {
       eventHandler.setupMessageListener();
 
       expect(chrome.runtime.onMessage.addListener).toHaveBeenCalled();
-      expect(chrome.runtime.onMessage.addListener).toHaveBeenCalledWith(
-        expect.any(Function)
-      );
+      expect(chrome.runtime.onMessage.addListener).toHaveBeenCalledWith(expect.any(Function));
     });
   });
 
@@ -136,7 +134,7 @@ describe('EventHandler', () => {
       expect(keepAlive).toBe(true); // Should return true to keep channel open
 
       // Wait for async handler
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockMessageValidator.validate).toHaveBeenCalledWith(request, sender);
       expect(mockFormAutomation.detectAndFillForm).toHaveBeenCalled();
@@ -152,7 +150,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockFormAutomation.getFormStats).toHaveBeenCalled();
       expect(sendResponse).toHaveBeenCalledWith({
@@ -166,7 +164,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockFormAutomation.autoSelectAllDropdowns).toHaveBeenCalled();
       expect(sendResponse).toHaveBeenCalledWith({
@@ -180,7 +178,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockFormAutomation.autoCheckAllBoxes).toHaveBeenCalled();
     });
@@ -190,7 +188,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockFormAutomation.autoClickRadioButtons).toHaveBeenCalled();
     });
@@ -200,7 +198,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockFormAutomation.clearAllFields).toHaveBeenCalled();
     });
@@ -210,7 +208,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockFormAutomation.focusFirstField).toHaveBeenCalled();
     });
@@ -220,7 +218,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockFormAutomation.clickSubmitButton).toHaveBeenCalled();
     });
@@ -230,7 +228,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(sendResponse).toHaveBeenCalledWith({
         success: true,
@@ -243,7 +241,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
@@ -273,7 +271,7 @@ describe('EventHandler', () => {
       const sender = { id: 'malicious-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
@@ -294,7 +292,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
@@ -317,7 +315,7 @@ describe('EventHandler', () => {
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       // Should still validate sender.id
       expect(mockFormAutomation.detectAndFillForm).toHaveBeenCalled();
@@ -341,15 +339,13 @@ describe('EventHandler', () => {
     });
 
     test('should handle errors in fillForm', async () => {
-      mockFormAutomation.detectAndFillForm.mockRejectedValue(
-        new Error('Fill error')
-      );
+      mockFormAutomation.detectAndFillForm.mockRejectedValue(new Error('Fill error'));
 
       const request = { action: 'fillForm' };
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockErrorHandler.handle).toHaveBeenCalledWith(
         expect.any(Error),
@@ -365,15 +361,13 @@ describe('EventHandler', () => {
     });
 
     test('should handle errors in getFormStats', async () => {
-      mockFormAutomation.getFormStats.mockRejectedValue(
-        new Error('Stats error')
-      );
+      mockFormAutomation.getFormStats.mockRejectedValue(new Error('Stats error'));
 
       const request = { action: 'getFormStats' };
       const sender = { id: 'test-extension-id' };
 
       messageListener(request, sender, sendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(mockErrorHandler.handle).toHaveBeenCalledWith(
         expect.any(Error),
@@ -396,14 +390,15 @@ describe('EventHandler', () => {
       });
 
       eventHandler.setupMessageListener();
-      messageListener = chrome.runtime.onMessage.addListener.mock.calls[chrome.runtime.onMessage.addListener.mock.calls.length - 1][0];
+      messageListener =
+        chrome.runtime.onMessage.addListener.mock.calls[chrome.runtime.onMessage.addListener.mock.calls.length - 1][0];
 
       const request = { action: 'fillForm' };
       const sender = { id: 'test-extension-id' };
       const freshSendResponse = jest.fn(); // Fresh sendResponse
 
       messageListener(request, sender, freshSendResponse);
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(freshSendResponse).toHaveBeenCalledWith({
         success: false,

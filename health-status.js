@@ -1,10 +1,10 @@
 // Health Status Monitor - ISSUE #7 FIX
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
   const refreshBtn = document.getElementById('refreshBtn');
   const healthCheckBtn = document.getElementById('healthCheckBtn');
   const autoRefreshCheckbox = document.getElementById('autoRefresh');
   const refreshIndicator = document.getElementById('refreshIndicator');
-  
+
   let autoRefreshInterval = null;
 
   /**
@@ -83,9 +83,7 @@ document.addEventListener('DOMContentLoaded', function() {
       const lastPingTime = new Date(health.lastPing);
       const now = new Date();
       const secondsAgo = Math.floor((now - lastPingTime) / 1000);
-      lastPingEl.textContent = secondsAgo < 60 
-        ? `${secondsAgo}s ago` 
-        : `${Math.floor(secondsAgo / 60)}m ago`;
+      lastPingEl.textContent = secondsAgo < 60 ? `${secondsAgo}s ago` : `${Math.floor(secondsAgo / 60)}m ago`;
     } else {
       lastPingEl.textContent = '--';
     }
@@ -99,7 +97,7 @@ document.addEventListener('DOMContentLoaded', function() {
    */
   function updateLog(health) {
     const logContainer = document.getElementById('logContainer');
-    
+
     const logEntries = [
       `Status: ${health.isHealthy ? 'Healthy ✅' : 'Unhealthy ❌'}`,
       `Uptime: ${health.uptimeFormatted}`,
@@ -112,12 +110,16 @@ document.addEventListener('DOMContentLoaded', function() {
       `Started: ${new Date(health.startTime).toLocaleString()}`
     ];
 
-    logContainer.innerHTML = logEntries.map(entry => `
+    logContainer.innerHTML = logEntries
+      .map(
+        (entry) => `
       <div class="log-entry">
         <span class="timestamp">${formatTimestamp(new Date().toISOString())}</span>
         ${entry}
       </div>
-    `).join('');
+    `
+      )
+      .join('');
   }
 
   /**
@@ -146,7 +148,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
           console.log('❌ Health check failed');
         }
-        
+
         displayHealthStatus(response.health);
       } else {
         showError('Health check failed: ' + (response?.error || 'Unknown error'));
@@ -205,7 +207,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   healthCheckBtn.addEventListener('click', performHealthCheck);
 
-  autoRefreshCheckbox.addEventListener('change', function() {
+  autoRefreshCheckbox.addEventListener('change', function () {
     if (this.checked) {
       startAutoRefresh();
     } else {

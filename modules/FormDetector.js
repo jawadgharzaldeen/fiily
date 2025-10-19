@@ -1,6 +1,6 @@
 /**
  * FormDetector Module - Field Detection Logic
- * 
+ *
  * Responsibilities:
  * - Detect form fields on page
  * - Match fields to mappings
@@ -19,7 +19,7 @@ class FormDetector {
    */
   async getFormStats(fieldMappings) {
     console.log('🔍 Analyzing page for form fields...');
-    
+
     let totalFields = 0;
     const fieldTypes = {
       inputs: 0,
@@ -34,7 +34,9 @@ class FormDetector {
     try {
       // Count each mapping's potential matches
       for (const [fieldName, mapping] of Object.entries(fieldMappings)) {
-        if (!mapping || !mapping.selectors) continue;
+        if (!mapping || !mapping.selectors) {
+          continue;
+        }
 
         // Try each selector variant
         for (const selector of mapping.selectors) {
@@ -42,15 +44,21 @@ class FormDetector {
           const inputs = document.querySelectorAll(`input${selector}`);
           if (inputs.length > 0) {
             totalFields += inputs.length;
-            
+
             // Categorize by type
-            inputs.forEach(input => {
+            inputs.forEach((input) => {
               const type = input.type?.toLowerCase() || 'text';
-              if (type === 'checkbox') fieldTypes.checkboxes++;
-              else if (type === 'radio') fieldTypes.radios++;
-              else if (type === 'date' || type === 'datetime-local') fieldTypes.dates++;
-              else if (type === 'file') fieldTypes.files++;
-              else fieldTypes.inputs++;
+              if (type === 'checkbox') {
+                fieldTypes.checkboxes++;
+              } else if (type === 'radio') {
+                fieldTypes.radios++;
+              } else if (type === 'date' || type === 'datetime-local') {
+                fieldTypes.dates++;
+              } else if (type === 'file') {
+                fieldTypes.files++;
+              } else {
+                fieldTypes.inputs++;
+              }
             });
             break; // First successful selector wins
           }
@@ -113,7 +121,7 @@ class FormDetector {
     const radios = Array.from(document.querySelectorAll('input[type="radio"]'));
     const groups = new Map();
 
-    radios.forEach(radio => {
+    radios.forEach((radio) => {
       const name = radio.name || radio.id || 'unnamed';
       if (!groups.has(name)) {
         groups.set(name, []);
@@ -128,10 +136,12 @@ class FormDetector {
    * Find all clearable form fields
    */
   findAllClearableFields() {
-    const inputs = Array.from(document.querySelectorAll('input:not([type="submit"]):not([type="button"]):not([type="image"])'));
+    const inputs = Array.from(
+      document.querySelectorAll('input:not([type="submit"]):not([type="button"]):not([type="image"])')
+    );
     const textareas = Array.from(document.querySelectorAll('textarea'));
     const selects = Array.from(document.querySelectorAll('select'));
-    
+
     return [...inputs, ...textareas, ...selects];
   }
 
@@ -200,13 +210,17 @@ class FormDetector {
    * Check if element is visible
    */
   isVisible(element) {
-    if (!element) return false;
-    
+    if (!element) {
+      return false;
+    }
+
     const style = window.getComputedStyle(element);
-    return style.display !== 'none' && 
-           style.visibility !== 'hidden' && 
-           style.opacity !== '0' &&
-           element.offsetParent !== null;
+    return (
+      style.display !== 'none' &&
+      style.visibility !== 'hidden' &&
+      style.opacity !== '0' &&
+      element.offsetParent !== null
+    );
   }
 
   /**
@@ -215,15 +229,21 @@ class FormDetector {
   findField(selector) {
     // Try input first
     let field = document.querySelector(`input${selector}`);
-    if (field) return { element: field, type: 'input' };
+    if (field) {
+      return { element: field, type: 'input' };
+    }
 
     // Try textarea
     field = document.querySelector(`textarea${selector}`);
-    if (field) return { element: field, type: 'textarea' };
+    if (field) {
+      return { element: field, type: 'textarea' };
+    }
 
     // Try select
     field = document.querySelector(`select${selector}`);
-    if (field) return { element: field, type: 'select' };
+    if (field) {
+      return { element: field, type: 'select' };
+    }
 
     return null;
   }
@@ -235,7 +255,7 @@ class FormDetector {
     const inputs = Array.from(document.querySelectorAll(`input${selector}`));
     const textareas = Array.from(document.querySelectorAll(`textarea${selector}`));
     const selects = Array.from(document.querySelectorAll(`select${selector}`));
-    
+
     return [...inputs, ...textareas, ...selects];
   }
 }

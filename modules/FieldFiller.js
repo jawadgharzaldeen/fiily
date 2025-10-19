@@ -1,6 +1,6 @@
 /**
  * FieldFiller Module - Field Filling Strategies
- * 
+ *
  * Responsibilities:
  * - Fill text inputs and textareas
  * - Handle checkboxes and radio buttons
@@ -20,7 +20,7 @@ class FieldFiller {
    */
   async fillInput(selector, value, useTyping = false) {
     const element = document.querySelector(`input${selector}`);
-    
+
     if (!element) {
       console.log(`⚠️ Input not found: input${selector}`);
       return false;
@@ -28,16 +28,14 @@ class FieldFiller {
 
     try {
       // Sanitize value if sanitizer available
-      const sanitizedValue = this.inputSanitizer 
-        ? this.inputSanitizer.sanitizeText(value)
-        : value;
+      const sanitizedValue = this.inputSanitizer ? this.inputSanitizer.sanitizeText(value) : value;
 
       if (useTyping) {
         // Simulate typing for better compatibility
         element.focus();
         element.value = '';
-        
-        for (let char of sanitizedValue) {
+
+        for (const char of sanitizedValue) {
           element.value += char;
           element.dispatchEvent(new Event('input', { bubbles: true }));
           await this.sleep(10);
@@ -49,7 +47,7 @@ class FieldFiller {
 
       // Trigger events for frameworks (React, Angular, Vue)
       this.triggerEvents(element);
-      
+
       console.log(`✅ Filled input: ${selector.substring(0, 50)}`);
       return true;
     } catch (error) {
@@ -70,7 +68,7 @@ class FieldFiller {
    */
   async fillTextarea(selector, value) {
     const element = document.querySelector(`textarea${selector}`);
-    
+
     if (!element) {
       console.log(`⚠️ Textarea not found: textarea${selector}`);
       return false;
@@ -78,13 +76,11 @@ class FieldFiller {
 
     try {
       // Sanitize value
-      const sanitizedValue = this.inputSanitizer 
-        ? this.inputSanitizer.sanitizeText(value)
-        : value;
+      const sanitizedValue = this.inputSanitizer ? this.inputSanitizer.sanitizeText(value) : value;
 
       element.value = sanitizedValue;
       this.triggerEvents(element);
-      
+
       console.log(`✅ Filled textarea: ${selector.substring(0, 50)}`);
       return true;
     } catch (error) {
@@ -105,7 +101,7 @@ class FieldFiller {
    */
   async selectOption(selector, value) {
     const element = document.querySelector(`select${selector}`);
-    
+
     if (!element) {
       console.log(`⚠️ Select not found: select${selector}`);
       return false;
@@ -113,39 +109,35 @@ class FieldFiller {
 
     try {
       const options = Array.from(element.options);
-      
+
       // Try exact match first
-      let matchedOption = options.find(opt => 
-        opt.value === value || opt.text === value
-      );
+      let matchedOption = options.find((opt) => opt.value === value || opt.text === value);
 
       // Try case-insensitive match
       if (!matchedOption) {
         const valueLower = value.toLowerCase();
-        matchedOption = options.find(opt => 
-          opt.value.toLowerCase() === valueLower || 
-          opt.text.toLowerCase() === valueLower
+        matchedOption = options.find(
+          (opt) => opt.value.toLowerCase() === valueLower || opt.text.toLowerCase() === valueLower
         );
       }
 
       // Try partial match
       if (!matchedOption) {
         const valueLower = value.toLowerCase();
-        matchedOption = options.find(opt => 
-          opt.value.toLowerCase().includes(valueLower) || 
-          opt.text.toLowerCase().includes(valueLower)
+        matchedOption = options.find(
+          (opt) => opt.value.toLowerCase().includes(valueLower) || opt.text.toLowerCase().includes(valueLower)
         );
       }
 
       if (matchedOption) {
         element.value = matchedOption.value;
         this.triggerEvents(element);
-        
+
         // Support for jQuery/custom frameworks
         if (typeof jQuery !== 'undefined') {
           jQuery(element).trigger('change');
         }
-        
+
         console.log(`✅ Selected option: ${matchedOption.text}`);
         return true;
       } else {
@@ -170,7 +162,7 @@ class FieldFiller {
    */
   async fillCheckbox(selector, shouldCheck = true) {
     const element = document.querySelector(`input[type="checkbox"]${selector}`);
-    
+
     if (!element) {
       console.log(`⚠️ Checkbox not found: ${selector}`);
       return false;
@@ -201,7 +193,7 @@ class FieldFiller {
    */
   async fillDate(selector, dateValue) {
     const element = document.querySelector(`input[type="date"]${selector}, input[type="datetime-local"]${selector}`);
-    
+
     if (!element) {
       console.log(`⚠️ Date input not found: ${selector}`);
       return false;
@@ -230,7 +222,7 @@ class FieldFiller {
    */
   async fillRange(selector, value) {
     const element = document.querySelector(`input[type="range"]${selector}`);
-    
+
     if (!element) {
       console.log(`⚠️ Range input not found: ${selector}`);
       return false;
@@ -259,7 +251,7 @@ class FieldFiller {
    */
   async fillColor(selector, colorValue) {
     const element = document.querySelector(`input[type="color"]${selector}`);
-    
+
     if (!element) {
       console.log(`⚠️ Color input not found: ${selector}`);
       return false;
@@ -288,7 +280,7 @@ class FieldFiller {
    */
   async handleFileInput(selector, message = 'File upload required') {
     const element = document.querySelector(`input[type="file"]${selector}`);
-    
+
     if (!element) {
       console.log(`⚠️ File input not found: ${selector}`);
       return false;
@@ -303,7 +295,9 @@ class FieldFiller {
    * Clear field value
    */
   clearField(element) {
-    if (!element) return false;
+    if (!element) {
+      return false;
+    }
 
     try {
       if (element.type === 'checkbox' || element.type === 'radio') {
@@ -323,7 +317,9 @@ class FieldFiller {
    * Trigger change events for frameworks
    */
   triggerEvents(element) {
-    if (!element) return;
+    if (!element) {
+      return;
+    }
 
     try {
       // Native events
@@ -344,7 +340,7 @@ class FieldFiller {
    * Sleep utility for typing simulation
    */
   async sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
 

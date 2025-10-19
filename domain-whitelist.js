@@ -1,5 +1,5 @@
 // Domain Whitelist Manager - ISSUE #6 FIX
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
   const domainInput = document.getElementById('domainInput');
   const addDomainBtn = document.getElementById('addDomainBtn');
   const whitelistContainer = document.getElementById('whitelistContainer');
@@ -62,16 +62,20 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
 
-    whitelistContainer.innerHTML = whitelist.map(domain => `
+    whitelistContainer.innerHTML = whitelist
+      .map(
+        (domain) => `
       <div class="whitelist-item">
         <code>${escapeHtml(domain)}</code>
         <button class="danger" data-domain="${escapeHtml(domain)}">Remove</button>
       </div>
-    `).join('');
+    `
+      )
+      .join('');
 
     // Attach remove handlers
-    document.querySelectorAll('.whitelist-item button').forEach(btn => {
-      btn.addEventListener('click', function() {
+    document.querySelectorAll('.whitelist-item button').forEach((btn) => {
+      btn.addEventListener('click', function () {
         removeDomain(this.dataset.domain);
       });
     });
@@ -106,20 +110,20 @@ document.addEventListener('DOMContentLoaded', function() {
       // ISSUE #8 FIX: Add HMAC signature for sensitive operation
       const data = { domain };
       const timestamp = Date.now();
-      let message = { 
-        action: 'addDomain', 
+      const message = {
+        action: 'addDomain',
         domain: domain,
         data: data,
         timestamp: timestamp
       };
-      
+
       // Add HMAC signature if validator available
       if (typeof messageValidator !== 'undefined') {
         const signature = await messageValidator.generateHMAC('addDomain', data, timestamp);
         message.signature = signature;
         console.log('🔐 Added HMAC signature for addDomain');
       }
-      
+
       const response = await new Promise((resolve) => {
         chrome.runtime.sendMessage(message, resolve);
       });
@@ -149,20 +153,20 @@ document.addEventListener('DOMContentLoaded', function() {
       // ISSUE #8 FIX: Add HMAC signature for sensitive operation
       const data = { domain };
       const timestamp = Date.now();
-      let message = { 
-        action: 'removeDomain', 
+      const message = {
+        action: 'removeDomain',
         domain: domain,
         data: data,
         timestamp: timestamp
       };
-      
+
       // Add HMAC signature if validator available
       if (typeof messageValidator !== 'undefined') {
         const signature = await messageValidator.generateHMAC('removeDomain', data, timestamp);
         message.signature = signature;
         console.log('🔐 Added HMAC signature for removeDomain');
       }
-      
+
       const response = await new Promise((resolve) => {
         chrome.runtime.sendMessage(message, resolve);
       });
@@ -181,8 +185,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Event listeners
   addDomainBtn.addEventListener('click', addDomain);
-  
-  domainInput.addEventListener('keypress', function(e) {
+
+  domainInput.addEventListener('keypress', function (e) {
     if (e.key === 'Enter') {
       addDomain();
     }

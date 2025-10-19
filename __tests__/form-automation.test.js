@@ -4,7 +4,7 @@
  */
 
 // Mock the dependencies BEFORE importing FormAutomation
-global.FormDetector = jest.fn().mockImplementation(function() {
+global.FormDetector = jest.fn().mockImplementation(function () {
   this.getFormStats = jest.fn();
   this.findAllDropdowns = jest.fn();
   this.findAllCheckboxes = jest.fn();
@@ -14,7 +14,7 @@ global.FormDetector = jest.fn().mockImplementation(function() {
   this.findSubmitButton = jest.fn();
 });
 
-global.FieldFiller = jest.fn().mockImplementation(function() {
+global.FieldFiller = jest.fn().mockImplementation(function () {
   this.fillInput = jest.fn();
   this.fillTextarea = jest.fn();
   this.selectOption = jest.fn();
@@ -27,7 +27,7 @@ global.FieldFiller = jest.fn().mockImplementation(function() {
   this.clearField = jest.fn();
 });
 
-global.StorageManager = jest.fn().mockImplementation(function() {
+global.StorageManager = jest.fn().mockImplementation(function () {
   this.initialize = jest.fn().mockResolvedValue(true);
   this.isInitialized = jest.fn().mockReturnValue(true);
   this.getFieldMappings = jest.fn().mockReturnValue({});
@@ -96,7 +96,7 @@ describe('FormAutomation', () => {
       formAutomation = new FormAutomation({
         errorHandler: mockErrorHandler
       });
-      
+
       // Mock the storage initialization to return false first
       formAutomation.storage.isInitialized.mockReturnValueOnce(false);
 
@@ -125,7 +125,7 @@ describe('FormAutomation', () => {
       formAutomation = new FormAutomation({
         errorHandler: mockErrorHandler
       });
-      
+
       formAutomation.storage.isInitialized.mockReturnValueOnce(false);
 
       await formAutomation.initialize();
@@ -136,9 +136,7 @@ describe('FormAutomation', () => {
     test('should handle initialization errors', async () => {
       formAutomation = new FormAutomation();
       formAutomation.storage.isInitialized.mockReturnValue(false);
-      formAutomation.storage.initialize.mockRejectedValue(
-        new Error('Init failed')
-      );
+      formAutomation.storage.initialize.mockRejectedValue(new Error('Init failed'));
 
       // Without error handler, it should throw
       await expect(formAutomation.initialize()).rejects.toThrow('Init failed');
@@ -220,9 +218,7 @@ describe('FormAutomation', () => {
     });
 
     test('should handle fill errors gracefully', async () => {
-      formAutomation.filler.fillInput.mockRejectedValue(
-        new Error('Fill error')
-      );
+      formAutomation.filler.fillInput.mockRejectedValue(new Error('Fill error'));
       formAutomation.errorHandler = mockErrorHandler;
 
       const result = await formAutomation.detectAndFillForm();
@@ -271,18 +267,14 @@ describe('FormAutomation', () => {
         selectedIndex: 0
       };
 
-      formAutomation.detector.findAllDropdowns.mockReturnValue([
-        mockDropdown
-      ]);
+      formAutomation.detector.findAllDropdowns.mockReturnValue([mockDropdown]);
 
       const result = await formAutomation.autoSelectAllDropdowns();
 
       expect(result.success).toBe(true);
       expect(result.selectedCount).toBe(1);
       expect(mockDropdown.selectedIndex).toBe(1);
-      expect(formAutomation.filler.triggerEvents).toHaveBeenCalledWith(
-        mockDropdown
-      );
+      expect(formAutomation.filler.triggerEvents).toHaveBeenCalledWith(mockDropdown);
     });
 
     test('should skip dropdowns with only one option', async () => {
@@ -293,9 +285,7 @@ describe('FormAutomation', () => {
         selectedIndex: 0
       };
 
-      formAutomation.detector.findAllDropdowns.mockReturnValue([
-        mockDropdown
-      ]);
+      formAutomation.detector.findAllDropdowns.mockReturnValue([mockDropdown]);
 
       const result = await formAutomation.autoSelectAllDropdowns();
 
@@ -324,11 +314,7 @@ describe('FormAutomation', () => {
       const mockCheckbox2 = { checked: true };
       const mockCheckbox3 = { checked: false };
 
-      formAutomation.detector.findAllCheckboxes.mockReturnValue([
-        mockCheckbox1,
-        mockCheckbox2,
-        mockCheckbox3
-      ]);
+      formAutomation.detector.findAllCheckboxes.mockReturnValue([mockCheckbox1, mockCheckbox2, mockCheckbox3]);
 
       const result = await formAutomation.autoCheckAllBoxes();
 
@@ -364,18 +350,14 @@ describe('FormAutomation', () => {
         ['color', [mockRadio3]]
       ]);
 
-      formAutomation.detector.findAllRadioGroups.mockReturnValue(
-        radioGroups
-      );
+      formAutomation.detector.findAllRadioGroups.mockReturnValue(radioGroups);
 
       const result = await formAutomation.autoClickRadioButtons();
 
       expect(result.success).toBe(true);
       expect(result.clickedCount).toBe(1); // Only gender group
       expect(mockRadio1.checked).toBe(true);
-      expect(formAutomation.filler.triggerEvents).toHaveBeenCalledWith(
-        mockRadio1
-      );
+      expect(formAutomation.filler.triggerEvents).toHaveBeenCalledWith(mockRadio1);
     });
   });
 
@@ -383,15 +365,9 @@ describe('FormAutomation', () => {
     test('should clear all clearable fields', async () => {
       formAutomation = new FormAutomation();
 
-      const mockFields = [
-        { value: 'test1' },
-        { value: 'test2' },
-        { value: 'test3' }
-      ];
+      const mockFields = [{ value: 'test1' }, { value: 'test2' }, { value: 'test3' }];
 
-      formAutomation.detector.findAllClearableFields.mockReturnValue(
-        mockFields
-      );
+      formAutomation.detector.findAllClearableFields.mockReturnValue(mockFields);
       formAutomation.filler.clearField.mockReturnValue(true);
 
       const result = await formAutomation.clearAllFields();
@@ -403,11 +379,9 @@ describe('FormAutomation', () => {
 
     test('should handle errors in clear', async () => {
       formAutomation = new FormAutomation();
-      formAutomation.detector.findAllClearableFields.mockImplementation(
-        () => {
-          throw new Error('Find error');
-        }
-      );
+      formAutomation.detector.findAllClearableFields.mockImplementation(() => {
+        throw new Error('Find error');
+      });
 
       const result = await formAutomation.clearAllFields();
 

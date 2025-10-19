@@ -1,6 +1,6 @@
 /**
  * EventHandler Module - Message Listener & Orchestration
- * 
+ *
  * Responsibilities:
  * - Handle chrome.runtime.onMessage events
  * - Validate incoming messages
@@ -29,7 +29,6 @@ class EventHandler {
 
           // Route to appropriate handler
           await this._routeMessage(request, sendResponse);
-
         } catch (error) {
           console.error('❌ Message handler error:', error);
           sendResponse({ success: false, message: error.message });

@@ -1,10 +1,10 @@
 /**
  * Field Indexer - ISSUE #1 FIX
- * 
+ *
  * Optimizes field detection by building an index of all form fields
  * Replaces 200+ individual querySelector calls with single querySelectorAll
  * Provides O(1) field lookups via indexed maps
- * 
+ *
  * Performance improvement: 800ms → 50-100ms (8-16x faster)
  */
 

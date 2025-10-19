@@ -11,13 +11,13 @@ importScripts('message-validator.js');
  * ISSUE #7 FIX: Health monitoring system
  */
 const HEALTH_CHECK = {
-  interval: 20000,           // 20 seconds keepalive ping
-  timeout: 5000,             // 5 seconds max response time
+  interval: 20000, // 20 seconds keepalive ping
+  timeout: 5000, // 5 seconds max response time
   maxConsecutiveFailures: 3, // Restart after 3 failures
   enabled: true
 };
 
-let healthStatus = {
+const healthStatus = {
   isHealthy: true,
   lastPing: Date.now(),
   consecutiveFailures: 0,
@@ -33,7 +33,7 @@ let healthCheckInterval = null;
  * ISSUE #6 FIX: Script injection configuration
  * ISSUE #9 UPDATE: Added modular architecture files
  * Scripts injected on-demand when user activates extension
- * 
+ *
  * Loading order is critical:
  * 1. Dependencies (DOMPurify, sanitizer, error handler, validators)
  * 2. Data files (mappings, configs)
@@ -47,23 +47,23 @@ const CONTENT_SCRIPTS = [
   'input-sanitizer.js',
   'error-handler.js',
   'message-validator.js',
-  
+
   // Data files
   'field-mappings.js',
   'input-types-config.js',
-  
+
   // Storage and configuration
   'storage-controller.js',
   'config-loader.js',
   'field-indexer.js',
-  
+
   // ISSUE #9: Modular architecture files
   'modules/FormDetector.js',
   'modules/FieldFiller.js',
   'modules/StorageManager.js',
   'modules/FormAutomation.js',
   'modules/EventHandler.js',
-  
+
   // Main entry point
   'content.js'
 ];
@@ -84,16 +84,16 @@ const injectedTabs = new Set();
  */
 async function performHealthCheck() {
   healthStatus.totalPings++;
-  
+
   try {
     const pingStart = Date.now();
-    
+
     // Test storage access (critical dependency)
     await new Promise((resolve, reject) => {
       const timeoutId = setTimeout(() => {
         reject(new Error('Health check timeout'));
       }, HEALTH_CHECK.timeout);
-      
+
       chrome.storage.local.get(['healthCheck'], (result) => {
         clearTimeout(timeoutId);
         if (chrome.runtime.lastError) {
@@ -103,33 +103,35 @@ async function performHealthCheck() {
         }
       });
     });
-    
+
     const pingDuration = Date.now() - pingStart;
-    
+
     // Update health status
     healthStatus.isHealthy = true;
     healthStatus.lastPing = Date.now();
     healthStatus.consecutiveFailures = 0;
-    
+
     console.log(`💚 Health check passed (${pingDuration}ms)`);
-    
+
     // Log health status to storage periodically
     await logHealthStatus();
-    
+
     return true;
   } catch (error) {
     healthStatus.consecutiveFailures++;
     healthStatus.totalFailures++;
     healthStatus.isHealthy = healthStatus.consecutiveFailures < HEALTH_CHECK.maxConsecutiveFailures;
-    
-    console.error(`💔 Health check failed (${healthStatus.consecutiveFailures}/${HEALTH_CHECK.maxConsecutiveFailures}):`, error);
-    
+
+    console.error(
+      `💔 Health check failed (${healthStatus.consecutiveFailures}/${HEALTH_CHECK.maxConsecutiveFailures}):`,
+      error
+    );
     // Attempt recovery if too many failures
     if (healthStatus.consecutiveFailures >= HEALTH_CHECK.maxConsecutiveFailures) {
       console.error('🚨 Background worker unhealthy - attempting recovery');
       await attemptRecovery();
     }
-    
+
     return false;
   }
 }
@@ -140,19 +142,20 @@ async function performHealthCheck() {
 async function logHealthStatus() {
   const uptime = Date.now() - healthStatus.startTime;
   const uptimeMinutes = Math.floor(uptime / 60000);
-  
+
   const healthLog = {
     isHealthy: healthStatus.isHealthy,
     lastPing: new Date(healthStatus.lastPing).toISOString(),
     consecutiveFailures: healthStatus.consecutiveFailures,
     totalPings: healthStatus.totalPings,
     totalFailures: healthStatus.totalFailures,
-    successRate: ((healthStatus.totalPings - healthStatus.totalFailures) / healthStatus.totalPings * 100).toFixed(2) + '%',
+    successRate:
+      (((healthStatus.totalPings - healthStatus.totalFailures) / healthStatus.totalPings) * 100).toFixed(2) + '%',
     uptimeMinutes: uptimeMinutes,
     restarts: healthStatus.restarts,
     timestamp: new Date().toISOString()
   };
-  
+
   try {
     await new Promise((resolve) => {
       chrome.storage.local.set({ backgroundWorkerHealth: healthLog }, resolve);
@@ -167,22 +170,22 @@ async function logHealthStatus() {
  */
 async function attemptRecovery() {
   console.log('🔄 Attempting background worker recovery...');
-  
+
   try {
     // Clear any stuck operations
     injectedTabs.clear();
-    
+
     // Reload whitelist
     await loadDomainWhitelist();
-    
+
     // Reset health counters
     healthStatus.consecutiveFailures = 0;
     healthStatus.restarts++;
     healthStatus.isHealthy = true;
-    
+
     console.log('✅ Recovery successful');
     await logHealthStatus();
-    
+
     return true;
   } catch (error) {
     console.error('❌ Recovery failed:', error);
@@ -197,12 +200,12 @@ function startHealthMonitoring() {
   if (healthCheckInterval) {
     clearInterval(healthCheckInterval);
   }
-  
+
   console.log(`💊 Starting health monitoring (${HEALTH_CHECK.interval}ms interval)`);
-  
+
   // Immediate first check
   performHealthCheck();
-  
+
   // Schedule periodic checks
   healthCheckInterval = setInterval(() => {
     performHealthCheck();
@@ -225,14 +228,15 @@ function stopHealthMonitoring() {
  */
 function getHealthStatus() {
   const uptime = Date.now() - healthStatus.startTime;
-  
+
   return {
     ...healthStatus,
     uptime: uptime,
     uptimeFormatted: formatUptime(uptime),
-    successRate: healthStatus.totalPings > 0 
-      ? ((healthStatus.totalPings - healthStatus.totalFailures) / healthStatus.totalPings * 100).toFixed(2) + '%'
-      : 'N/A'
+    successRate:
+      healthStatus.totalPings > 0
+        ? (((healthStatus.totalPings - healthStatus.totalFailures) / healthStatus.totalPings) * 100).toFixed(2) + '%'
+        : 'N/A'
   };
 }
 
@@ -244,10 +248,16 @@ function formatUptime(ms) {
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
-  
-  if (days > 0) return `${days}d ${hours % 24}h`;
-  if (hours > 0) return `${hours}h ${minutes % 60}m`;
-  if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+
+  if (days > 0) {
+    return `${days}d ${hours % 24}h`;
+  }
+  if (hours > 0) {
+    return `${hours}h ${minutes % 60}m`;
+  }
+  if (minutes > 0) {
+    return `${minutes}m ${seconds % 60}s`;
+  }
   return `${seconds}s`;
 }
 
@@ -284,23 +294,23 @@ function isDomainWhitelisted(url) {
   if (!url || domainWhitelist.length === 0) {
     return false;
   }
-  
+
   try {
     const urlObj = new URL(url);
     const hostname = urlObj.hostname;
-    
+
     // Check exact match or wildcard match
-    return domainWhitelist.some(pattern => {
+    return domainWhitelist.some((pattern) => {
       if (pattern === hostname) {
         return true;
       }
-      
+
       // Support wildcard patterns like *.example.com
       if (pattern.startsWith('*.')) {
         const domain = pattern.slice(2);
         return hostname === domain || hostname.endsWith('.' + domain);
       }
-      
+
       return false;
     });
   } catch (error) {
@@ -320,9 +330,9 @@ async function injectContentScripts(tabId) {
       console.log('⏭️ Scripts already injected into tab', tabId);
       return true;
     }
-    
+
     console.log('💉 Injecting content scripts into tab', tabId);
-    
+
     // Inject scripts sequentially
     for (const script of CONTENT_SCRIPTS) {
       await chrome.scripting.executeScript({
@@ -331,18 +341,18 @@ async function injectContentScripts(tabId) {
       });
       console.log(`✅ Injected: ${script}`);
     }
-    
+
     // Mark tab as injected
     injectedTabs.add(tabId);
     console.log('✅ All content scripts injected successfully');
-    
+
     return true;
   } catch (error) {
     console.error('❌ Script injection failed:', error);
-    
+
     // If injection fails, remove from set
     injectedTabs.delete(tabId);
-    
+
     throw error;
   }
 }
@@ -356,13 +366,13 @@ async function injectContentScripts(tabId) {
  */
 chrome.runtime.onInstalled.addListener(async () => {
   console.log('✅ Form Auto-Filler Pro installed/updated');
-  
+
   // Load domain whitelist
   await loadDomainWhitelist();
-  
+
   // ISSUE #7 FIX: Start health monitoring
   startHealthMonitoring();
-  
+
   // Set default storage values if needed
   chrome.storage.local.get(['domainWhitelist'], (result) => {
     if (!result.domainWhitelist) {
@@ -379,94 +389,102 @@ chrome.runtime.onInstalled.addListener(async () => {
  */
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   console.log('📨 Message received:', request.action, 'from', sender.id);
-  
+
   // ISSUE #8 FIX: Comprehensive message validation
   (async () => {
     try {
       // Validate message using MessageValidator
       const validation = await messageValidator.validate(request, sender);
-      
+
       if (!validation.valid) {
         console.error('🚨 Message validation failed:', validation.error, validation.code);
-        sendResponse({ 
-          success: false, 
+        sendResponse({
+          success: false,
           error: validation.error,
           code: validation.code
         });
         return;
       }
-      
+
       // Message validated - proceed with handling
       switch (request.action) {
-        case 'injectScripts':
+        case 'injectScripts': {
           // User clicked popup - inject scripts into active tab
           const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-          
+
           if (!activeTab || !activeTab.id) {
             sendResponse({ success: false, error: 'No active tab found' });
             return;
           }
-          
+
           // Check if URL is valid for injection
-          if (activeTab.url.startsWith('chrome://') || 
-              activeTab.url.startsWith('chrome-extension://') ||
-              activeTab.url.startsWith('edge://') ||
-              activeTab.url.startsWith('about:')) {
-            sendResponse({ 
-              success: false, 
-              error: 'Cannot inject scripts into browser internal pages' 
+          if (
+            activeTab.url.startsWith('chrome://') ||
+            activeTab.url.startsWith('chrome-extension://') ||
+            activeTab.url.startsWith('edge://') ||
+            activeTab.url.startsWith('about:')
+          ) {
+            sendResponse({
+              success: false,
+              error: 'Cannot inject scripts into browser internal pages'
             });
             return;
           }
-          
+
           const injected = await injectContentScripts(activeTab.id);
           sendResponse({ success: injected, tabId: activeTab.id });
           break;
-          
-        case 'getDomainWhitelist':
+        }
+
+        case 'getDomainWhitelist': {
           // Return current whitelist
           sendResponse({ success: true, whitelist: domainWhitelist });
           break;
-          
-        case 'addDomain':
+        }
+
+        case 'addDomain': {
           // Add domain to whitelist
           if (!request.domain) {
             sendResponse({ success: false, error: 'Domain required' });
             return;
           }
-          
+
           if (!domainWhitelist.includes(request.domain)) {
             domainWhitelist.push(request.domain);
             await saveDomainWhitelist(domainWhitelist);
           }
-          
+
           sendResponse({ success: true, whitelist: domainWhitelist });
           break;
-          
-        case 'removeDomain':
+        }
+
+        case 'removeDomain': {
           // Remove domain from whitelist
           if (!request.domain) {
             sendResponse({ success: false, error: 'Domain required' });
             return;
           }
-          
-          domainWhitelist = domainWhitelist.filter(d => d !== request.domain);
+
+          domainWhitelist = domainWhitelist.filter((d) => d !== request.domain);
           await saveDomainWhitelist(domainWhitelist);
-          
+
           sendResponse({ success: true, whitelist: domainWhitelist });
           break;
-          
-        case 'getHealthStatus':
+        }
+
+        case 'getHealthStatus': {
           // ISSUE #7 FIX: Return current health status
           sendResponse({ success: true, health: getHealthStatus() });
           break;
-          
-        case 'performHealthCheck':
+        }
+
+        case 'performHealthCheck': {
           // ISSUE #7 FIX: Trigger manual health check
           const checkResult = await performHealthCheck();
           sendResponse({ success: checkResult, health: getHealthStatus() });
           break;
-          
+        }
+
         default:
           console.warn('⚠️ Unknown action:', request.action);
           sendResponse({ success: false, error: 'Unknown action' });
@@ -476,7 +494,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       sendResponse({ success: false, error: error.message });
     }
   })();
-  
+
   return true; // Keep message channel open for async response
 });
 
@@ -515,9 +533,9 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 (async function init() {
   // Load whitelist on startup
   await loadDomainWhitelist();
-  
+
   // ISSUE #7 FIX: Start health monitoring
   startHealthMonitoring();
-  
+
   console.log('✅ Background worker initialized');
 })();

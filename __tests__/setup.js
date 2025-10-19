@@ -1,6 +1,6 @@
 /**
  * Jest Test Setup for Chrome Extension
- * 
+ *
  * This file runs before all tests to set up the testing environment:
  * - Mocks Chrome APIs
  * - Provides global test utilities
@@ -26,102 +26,102 @@ const chrome = {
     id: 'test-extension-id',
     getURL: (path) => `chrome-extension://test-id/${path}`
   },
-  
+
   storage: {
     local: {
-      get: function(keys, callback) {
+      get: function (keys, callback) {
         const result = {};
-        
+
         // Handle null/undefined to return all storage
         if (keys === null || keys === undefined) {
           Object.assign(result, Object.fromEntries(mockStorage.local));
         } else {
-          const keyArray = Array.isArray(keys) ? keys : (typeof keys === 'string' ? [keys] : Object.keys(keys));
-          
-          keyArray.forEach(key => {
+          const keyArray = Array.isArray(keys) ? keys : typeof keys === 'string' ? [keys] : Object.keys(keys);
+
+          keyArray.forEach((key) => {
             if (mockStorage.local.has(key)) {
               result[key] = mockStorage.local.get(key);
             }
           });
         }
-        
+
         // Call callback asynchronously
         if (callback) {
           setTimeout(() => callback(result));
         }
-        
+
         return Promise.resolve(result);
       },
-      
-      set: function(items, callback) {
+
+      set: function (items, callback) {
         Object.entries(items).forEach(([key, value]) => {
           mockStorage.local.set(key, value);
         });
-        
+
         if (callback) {
           setTimeout(() => callback());
         }
-        
+
         return Promise.resolve();
       },
-      
-      remove: function(keys, callback) {
+
+      remove: function (keys, callback) {
         const keyArray = Array.isArray(keys) ? keys : [keys];
-        
-        keyArray.forEach(key => {
+
+        keyArray.forEach((key) => {
           mockStorage.local.delete(key);
         });
-        
+
         if (callback) {
           setTimeout(() => callback());
         }
-        
+
         return Promise.resolve();
       },
-      
-      clear: function(callback) {
+
+      clear: function (callback) {
         mockStorage.local.clear();
-        
+
         if (callback) {
           setTimeout(() => callback());
         }
-        
+
         return Promise.resolve();
       }
     },
-    
+
     sync: {
-      get: function(keys, callback) {
+      get: function (keys, callback) {
         const result = {};
-        
+
         if (keys === null || keys === undefined) {
           Object.assign(result, Object.fromEntries(mockStorage.sync));
         } else {
-          const keyArray = Array.isArray(keys) ? keys : (typeof keys === 'string' ? [keys] : Object.keys(keys));
-          
-          keyArray.forEach(key => {
+          const keyArray = Array.isArray(keys) ? keys : typeof keys === 'string' ? [keys] : Object.keys(keys);
+
+          keyArray.forEach((key) => {
             if (mockStorage.sync.has(key)) {
               result[key] = mockStorage.sync.get(key);
             }
           });
         }
-        
+
         if (callback) {
           setTimeout(() => callback(result));
         }
-        
+
         return Promise.resolve(result);
       },
-      
-      set: function(items, callback) {
+
+      set: function (items, callback) {
         Object.entries(items).forEach(([key, value]) => {
           mockStorage.sync.set(key, value);
         });
-        
+
         if (callback) {
           setTimeout(() => callback());
         }
-        
+
         return Promise.resolve();
       }
     }
@@ -149,30 +149,32 @@ global.testUtils = {
     });
     return element;
   },
-  
+
   /**
    * Create a mock form with fields
    */
   createMockForm: (fields = []) => {
     const form = document.createElement('form');
-    fields.forEach(field => {
+    fields.forEach((field) => {
       const input = document.createElement(field.type === 'select' ? 'select' : 'input');
       if (field.type !== 'select') {
         input.type = field.type || 'text';
       }
       input.name = field.name;
       input.id = field.id || field.name;
-      if (field.value) input.value = field.value;
+      if (field.value) {
+        input.value = field.value;
+      }
       form.appendChild(input);
     });
     return form;
   },
-  
+
   /**
    * Wait for async operations
    */
-  wait: (ms = 0) => new Promise(resolve => setTimeout(resolve, ms)),
-  
+  wait: (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
+
   /**
    * Get mock storage data
    */
@@ -180,7 +182,7 @@ global.testUtils = {
     local: Object.fromEntries(mockStorage.local),
     sync: Object.fromEntries(mockStorage.sync)
   }),
-  
+
   /**
    * Set mock storage data
    */

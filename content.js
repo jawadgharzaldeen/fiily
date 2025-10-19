@@ -1,7 +1,7 @@
 /**
  * Content Script - Modular Form Automation
  * ISSUE #9 FIX: Refactored into ES6 modules for better organization
- * 
+ *
  * Module Architecture:
  * - FormAutomation.js: Main orchestrator
  * - FormDetector.js: Field detection logic
@@ -18,13 +18,12 @@ console.log('Universal Form Automation Extension Loading (Modular)...');
 function waitForModules() {
   return new Promise((resolve) => {
     const checkModules = setInterval(() => {
-      if (typeof FormAutomation !== 'undefined' && 
-          typeof EventHandler !== 'undefined') {
+      if (typeof FormAutomation !== 'undefined' && typeof EventHandler !== 'undefined') {
         clearInterval(checkModules);
         resolve();
       }
     }, 50);
-    
+
     // Timeout after 5 seconds
     setTimeout(() => {
       clearInterval(checkModules);
@@ -38,7 +37,7 @@ function waitForModules() {
  */
 async function initializeFormAutomation() {
   console.log('🔧 Initializing modular form automation...');
-  
+
   // Wait for modules to load
   await waitForModules();
 
@@ -70,16 +69,15 @@ async function initializeFormAutomation() {
     eventHandler.setupMessageListener();
 
     console.log('✅ Modular form automation initialized successfully');
-    
+
     // Export to global scope for backward compatibility
     window.formAutomation = automation;
     window.eventHandler = eventHandler;
 
     return automation;
-
   } catch (error) {
     console.error('❌ Failed to initialize form automation:', error);
-    
+
     // Try to report error if errorHandler available
     if (typeof errorHandler !== 'undefined') {
       errorHandler.handle(error, {
@@ -88,13 +86,13 @@ async function initializeFormAutomation() {
         context: { module: 'content.js' }
       });
     }
-    
+
     throw error;
   }
 }
 
 // Initialize when script loads
-initializeFormAutomation().catch(error => {
+initializeFormAutomation().catch((error) => {
   console.error('❌ Critical initialization error:', error);
 });
 

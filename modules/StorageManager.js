@@ -1,6 +1,6 @@
 /**
  * StorageManager Module - Storage Abstraction Layer
- * 
+ *
  * Responsibilities:
  * - Load field mappings from storage/config
  * - Load input types configuration
@@ -61,12 +61,8 @@ class StorageManager {
         const storedInputTypes = await this.storageController.getAllInputTypes();
 
         // Merge JSON configs with storage (storage takes precedence)
-        this.fieldMappings = Object.keys(storedMappings).length > 0 
-          ? storedMappings 
-          : configs.fieldMappings;
-        this.inputTypesConfig = Object.keys(storedInputTypes).length > 0 
-          ? storedInputTypes 
-          : configs.inputTypesConfig;
+        this.fieldMappings = Object.keys(storedMappings).length > 0 ? storedMappings : configs.fieldMappings;
+        this.inputTypesConfig = Object.keys(storedInputTypes).length > 0 ? storedInputTypes : configs.inputTypesConfig;
 
         console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings`);
         console.log(`✅ Loaded ${Object.keys(this.inputTypesConfig).length} input type categories`);

@@ -2,7 +2,7 @@
  * Storage Controller - Manages field mappings data
  * Handles read, update, export, and import operations
  * Syncs data between Chrome storage and runtime
- * 
+ *
  * ISSUE #2 FIX: Added Promise queue to prevent race conditions
  * Ensures sequential processing of storage operations
  */
@@ -15,11 +15,11 @@ class StorageController {
     this.defaultInputTypes = typeof INPUT_TYPES_CONFIG !== 'undefined' ? INPUT_TYPES_CONFIG : {};
     this.currentMappings = null;
     this.currentInputTypes = null;
-    
+
     // ISSUE #2 FIX: Promise queue for sequential operation processing
     this.operationQueue = Promise.resolve();
     this.initPromise = null; // Cache initialization promise
-    
+
     // ISSUE #5 FIX: Memory cache with invalidation
     this.memoryCache = {
       enabled: true,
@@ -27,12 +27,12 @@ class StorageController {
       timestamp: null,
       ttl: 5 * 60 * 1000 // 5 minutes cache lifetime
     };
-    
+
     // ISSUE #5 FIX: Lazy loading flags
     this.inputTypesLoaded = false;
     this.mappingsLoaded = false;
   }
-  
+
   /**
    * Queue an async operation to prevent race conditions
    * @param {Function} operation - Async function to queue
@@ -40,7 +40,7 @@ class StorageController {
    */
   _queueOperation(operation) {
     const previousQueue = this.operationQueue;
-    
+
     // Create new operation that waits for previous to complete
     const newOperation = previousQueue
       .then(() => operation())
@@ -48,10 +48,10 @@ class StorageController {
         console.error('❌ Storage operation error:', error);
         throw error;
       });
-    
+
     // Update queue reference
     this.operationQueue = newOperation.catch(() => {}); // Prevent queue from breaking on errors
-    
+
     return newOperation;
   }
 
@@ -63,11 +63,11 @@ class StorageController {
     if (!this.memoryCache.enabled || !this.memoryCache.data || !this.memoryCache.timestamp) {
       return false;
     }
-    
+
     const age = Date.now() - this.memoryCache.timestamp;
     return age < this.memoryCache.ttl;
   }
-  
+
   /**
    * ISSUE #5 FIX: Update memory cache
    * @private
@@ -78,7 +78,7 @@ class StorageController {
       this.memoryCache.timestamp = Date.now();
     }
   }
-  
+
   /**
    * ISSUE #5 FIX: Invalidate memory cache
    */
@@ -91,7 +91,7 @@ class StorageController {
   /**
    * Initialize - Load data from Chrome storage or use defaults
    * Uses local storage instead of sync storage due to large data size
-   * 
+   *
    * ISSUE #2 FIX: Uses cached promise to prevent multiple concurrent initializations
    * ISSUE #5 FIX: Added memory cache layer for faster repeated access
    */
@@ -107,12 +107,12 @@ class StorageController {
         source: 'memory-cache'
       };
     }
-    
+
     // Return cached init promise if already initializing
     if (this.initPromise) {
       return this.initPromise;
     }
-    
+
     // Return data if already initialized
     if (this.currentMappings && this.currentInputTypes) {
       return {
@@ -121,10 +121,10 @@ class StorageController {
         source: 'initialized'
       };
     }
-    
+
     console.log('🔧 Initializing Storage Controller...');
     const initStartTime = performance.now();
-    
+
     // Cache the initialization promise
     this.initPromise = this._queueOperation(async () => {
       return new Promise((resolve) => {
@@ -140,7 +140,7 @@ class StorageController {
             this.mappingsLoaded = true;
             console.log('✅ Using default field mappings');
           }
-          
+
           // Load input types config
           if (result[this.inputTypesKey]) {
             this.currentInputTypes = result[this.inputTypesKey];
@@ -151,14 +151,14 @@ class StorageController {
             this.inputTypesLoaded = true;
             console.log('✅ Using default input types');
           }
-          
+
           // ISSUE #5 FIX: Update memory cache
           this._updateCache(this.currentMappings, this.currentInputTypes);
-          
+
           const initEndTime = performance.now();
           const initDuration = (initEndTime - initStartTime).toFixed(2);
           console.log(`⚡ Storage initialization: ${initDuration}ms`);
-          
+
           resolve({
             mappings: this.currentMappings,
             inputTypes: this.currentInputTypes,
@@ -168,7 +168,7 @@ class StorageController {
         });
       });
     });
-    
+
     return this.initPromise;
   }
 
@@ -204,7 +204,7 @@ class StorageController {
     const field = await this.getField(fieldKey);
     return field ? field.data : null;
   }
-  
+
   /**
    * ISSUE #5 FIX: Get multiple field mappings in one call
    * @param {Array<string>} fieldKeys - Array of field keys
@@ -214,14 +214,14 @@ class StorageController {
     if (!this.currentMappings) {
       await this.init();
     }
-    
+
     const result = {};
     for (const key of fieldKeys) {
       if (this.currentMappings[key]) {
         result[key] = this.currentMappings[key];
       }
     }
-    
+
     return result;
   }
 
@@ -230,7 +230,7 @@ class StorageController {
    * @param {string} fieldKey - The field key to update
    * @param {string} newValue - The new data value
    * @returns {boolean} Success status
-   * 
+   *
    * ISSUE #2 FIX: Queued operation to prevent race conditions
    */
   async updateFieldValue(fieldKey, newValue) {
@@ -245,10 +245,10 @@ class StorageController {
       }
 
       this.currentMappings[fieldKey].data = newValue;
-      
+
       // ISSUE #5 FIX: Invalidate cache on write
       this.invalidateCache();
-      
+
       return new Promise((resolve) => {
         chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
           console.log(`✅ Updated ${fieldKey}: "${newValue}"`);
@@ -262,7 +262,7 @@ class StorageController {
    * Update multiple fields at once
    * @param {Object} updates - Object with fieldKey: newValue pairs
    * @returns {boolean} Success status
-   * 
+   *
    * ISSUE #2 FIX: Queued operation to prevent race conditions
    */
   async updateMultipleFields(updates) {
@@ -373,7 +373,7 @@ class StorageController {
   async resetToDefaults() {
     // Create a deep copy and clear all data values (keep structure but empty values)
     this.currentMappings = JSON.parse(JSON.stringify(this.defaultMappings));
-    
+
     // Clear all data values to empty strings
     for (const key in this.currentMappings) {
       if (this.currentMappings[key] && typeof this.currentMappings[key] === 'object') {
@@ -408,7 +408,7 @@ class StorageController {
   async importMappings(jsonString) {
     try {
       const importedMappings = JSON.parse(jsonString);
-      
+
       // Validate structure
       for (const [key, value] of Object.entries(importedMappings)) {
         if (!value.data || !value.selectors || !Array.isArray(value.selectors)) {
@@ -418,7 +418,7 @@ class StorageController {
       }
 
       this.currentMappings = importedMappings;
-      
+
       // ISSUE #5 FIX: Invalidate cache on import
       this.invalidateCache();
 
@@ -529,7 +529,7 @@ class StorageController {
     if (!this.currentMappings) {
       await this.init();
     }
-    return this.currentMappings.hasOwnProperty(fieldKey);
+    return Object.prototype.hasOwnProperty.call(this.currentMappings, fieldKey);
   }
 
   /**
@@ -558,10 +558,10 @@ class StorageController {
     if (this.inputTypesLoaded && this.currentInputTypes) {
       return;
     }
-    
+
     console.log('⚡ Lazy loading input types...');
     const loadStart = performance.now();
-    
+
     return new Promise((resolve) => {
       chrome.storage.local.get([this.inputTypesKey], (result) => {
         if (result[this.inputTypesKey]) {
@@ -571,7 +571,7 @@ class StorageController {
           this.currentInputTypes = this.defaultInputTypes;
           console.log('✅ Using default input types (lazy)');
         }
-        
+
         this.inputTypesLoaded = true;
         const loadEnd = performance.now();
         console.log(`⚡ Input types lazy load: ${(loadEnd - loadStart).toFixed(2)}ms`);
@@ -623,7 +623,7 @@ class StorageController {
   async updateInputFieldValue(category, fieldKey, newValue) {
     try {
       const allTypes = await this.getAllInputTypes();
-      
+
       if (!allTypes[category] || !allTypes[category][fieldKey]) {
         console.error(`❌ Input field not found: ${category}.${fieldKey}`);
         return false;
@@ -654,7 +654,7 @@ class StorageController {
   async addInputField(category, fieldKey, config) {
     try {
       const allTypes = await this.getAllInputTypes();
-      
+
       if (!allTypes[category]) {
         allTypes[category] = {};
       }
@@ -683,7 +683,7 @@ class StorageController {
   async deleteInputField(category, fieldKey) {
     try {
       const allTypes = await this.getAllInputTypes();
-      
+
       if (!allTypes[category] || !allTypes[category][fieldKey]) {
         console.error(`❌ Input field not found: ${category}.${fieldKey}`);
         return false;
@@ -711,7 +711,7 @@ class StorageController {
    */
   async updateAllInputTypes(newInputTypes) {
     try {
-  if (!this._isValidInputTypesConfig(newInputTypes)) {
+      if (!this._isValidInputTypesConfig(newInputTypes)) {
         console.error('❌ Error updating input types: invalid configuration format');
         return false;
       }
@@ -737,10 +737,10 @@ class StorageController {
   async updateMultipleInputFields(updates) {
     try {
       const allTypes = await this.getAllInputTypes();
-      
+
       for (const [path, value] of Object.entries(updates)) {
         const [category, fieldKey] = path.split('.');
-        
+
         if (allTypes[category] && allTypes[category][fieldKey]) {
           allTypes[category][fieldKey].data = value;
         }
@@ -768,7 +768,7 @@ class StorageController {
     try {
       // Create a deep copy and clear all data values (keep structure but empty values)
       this.currentInputTypes = JSON.parse(JSON.stringify(this.defaultInputTypes));
-      
+
       // Clear all data values for each category
       for (const category in this.currentInputTypes) {
         const fields = this.currentInputTypes[category];
@@ -783,7 +783,7 @@ class StorageController {
           }
         }
       }
-      
+
       return new Promise((resolve) => {
         chrome.storage.local.set({ [this.inputTypesKey]: this.currentInputTypes }, () => {
           console.log('✅ Reset input types - all values cleared');
@@ -812,13 +812,13 @@ class StorageController {
    */
   async importInputTypes(config) {
     try {
-  if (!this._isValidInputTypesConfig(config)) {
+      if (!this._isValidInputTypesConfig(config)) {
         console.error('❌ Error importing input types: invalid configuration format');
         return false;
       }
 
       this.currentInputTypes = config;
-      
+
       return new Promise((resolve) => {
         chrome.storage.local.set({ [this.inputTypesKey]: config }, () => {
           console.log('✅ Imported input types configuration');
@@ -837,7 +837,7 @@ class StorageController {
    */
   async getInputTypesStats() {
     const allTypes = await this.getAllInputTypes();
-    
+
     const stats = {
       totalCategories: Object.keys(allTypes).length,
       totalFields: 0,
@@ -908,7 +908,7 @@ class StorageController {
 const storageController = new StorageController();
 
 // Auto-initialize the global instance
-(async function() {
+(async function () {
   try {
     await storageController.init();
     console.log('✅ Global StorageController initialized');

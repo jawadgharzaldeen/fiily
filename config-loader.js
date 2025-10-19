@@ -48,11 +48,11 @@ class ConfigLoader {
       };
     } catch (error) {
       console.error('❌ [Config Loader] Error loading configs:', error);
-      
+
       // Ultimate fallback to JS constants
       this.fieldMappings = typeof FIELD_MAPPINGS !== 'undefined' ? FIELD_MAPPINGS : {};
       this.inputTypesConfig = typeof INPUT_TYPES_CONFIG !== 'undefined' ? INPUT_TYPES_CONFIG : {};
-      
+
       return {
         fieldMappings: this.fieldMappings,
         inputTypesConfig: this.inputTypesConfig
@@ -69,9 +69,9 @@ class ConfigLoader {
     try {
       const url = chrome.runtime.getURL(path);
       console.log(`📄 [Config Loader] Loading: ${path}`);
-      
+
       const response = await fetch(url);
-      
+
       if (!response.ok) {
         console.warn(`⚠️ [Config Loader] Failed to load ${path}: ${response.status}`);
         return null;
@@ -94,15 +94,15 @@ class ConfigLoader {
   async saveConfigs(fieldMappings, inputTypesConfig) {
     try {
       console.log('💾 [Config Loader] Saving configurations to storage...');
-      
+
       if (typeof storageController !== 'undefined') {
         await Promise.all([
           storageController.saveFieldMappings(fieldMappings),
           storageController.saveInputTypesConfig(inputTypesConfig)
         ]);
-        
+
         console.log('✅ [Config Loader] Configurations saved successfully');
-        
+
         // Reload configs
         this.loadingPromise = null;
         await this.loadConfigs();
@@ -120,10 +120,14 @@ class ConfigLoader {
    * @returns {string} JSON string of all configurations
    */
   exportConfigsAsJson() {
-    return JSON.stringify({
-      fieldMappings: this.fieldMappings,
-      inputTypesConfig: this.inputTypesConfig
-    }, null, 2);
+    return JSON.stringify(
+      {
+        fieldMappings: this.fieldMappings,
+        inputTypesConfig: this.inputTypesConfig
+      },
+      null,
+      2
+    );
   }
 
   /**
@@ -133,17 +137,17 @@ class ConfigLoader {
   async importConfigsFromJson(jsonString) {
     try {
       const configs = JSON.parse(jsonString);
-      
+
       if (configs.fieldMappings) {
         this.fieldMappings = configs.fieldMappings;
       }
-      
+
       if (configs.inputTypesConfig) {
         this.inputTypesConfig = configs.inputTypesConfig;
       }
 
       console.log('✅ [Config Loader] Configurations imported successfully');
-      
+
       // Save to storage
       await this.saveConfigs(this.fieldMappings, this.inputTypesConfig);
     } catch (error) {
@@ -174,10 +178,10 @@ class ConfigLoader {
   downloadConfigs() {
     // Download field mappings
     this.downloadJson(this.fieldMappings, 'field-mappings.json');
-    
+
     // Download input types config
     this.downloadJson(this.inputTypesConfig, 'input-types-config.json');
-    
+
     console.log('📥 [Config Loader] Configuration files downloaded');
   }
 
@@ -190,12 +194,12 @@ class ConfigLoader {
     const json = JSON.stringify(data, null, 2);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    
+
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
     a.click();
-    
+
     URL.revokeObjectURL(url);
   }
 }

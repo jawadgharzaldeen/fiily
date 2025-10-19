@@ -1,7 +1,7 @@
 // Options page script
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
   const statusDiv = document.getElementById('status');
-  
+
   // Form elements
   const elements = {
     // Free Ads Form
@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', function() {
     contactPhone: document.getElementById('contactPhone'),
     contactEmail: document.getElementById('contactEmail'),
     adPasscode: document.getElementById('adPasscode'),
-    
+
     // Member Contact
     memberContactEnabled: document.getElementById('memberContactEnabled'),
     firstName: document.getElementById('firstName'),
@@ -39,9 +39,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Load settings from storage
   function loadSettings() {
-    chrome.storage.sync.get(['formConfig'], function(result) {
+    chrome.storage.sync.get(['formConfig'], function (result) {
       const config = result.formConfig || (typeof FORM_CONFIG !== 'undefined' ? FORM_CONFIG : {});
-      
+
       // Free Ads Form
       if (config.freeAdsForm) {
         elements.freeAdsEnabled.checked = config.freeAdsForm.enabled !== false;
@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', function() {
         elements.contactEmail.value = fields.contactEmail || '';
         elements.adPasscode.value = fields.adPasscode || '';
       }
-      
+
       // Member Contact Form
       if (config.memberContactForm) {
         elements.memberContactEnabled.checked = config.memberContactForm.enabled !== false;
@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', function() {
         elements.website.value = fields.website || '';
         elements.facebook.value = fields.facebook || '';
       }
-      
+
       console.log('Settings loaded');
     });
   }
@@ -86,64 +86,64 @@ document.addEventListener('DOMContentLoaded', function() {
           adTitle: elements.adTitle.value,
           adDescription: elements.adDescription.value,
           linkURL: elements.linkURL.value,
-          category: "Services",
+          category: 'Services',
           targetCity: elements.targetCity.value,
-          targetState: "OR",
+          targetState: 'OR',
           ownerName: elements.ownerName.value,
           contactPhone: elements.contactPhone.value,
           contactEmail: elements.contactEmail.value,
           adPasscode: elements.adPasscode.value,
-          validationCode: ""
+          validationCode: ''
         }
       },
       memberContactForm: {
         enabled: elements.memberContactEnabled.checked,
         fields: {
-          listing_type: "Company",
-          profession_id: "7",
+          listing_type: 'Company',
+          profession_id: '7',
           first_name: elements.firstName.value,
           last_name: elements.lastName.value,
           email: elements.email.value,
           phone_number: elements.phoneNumber.value,
           company: elements.company.value,
           position: elements.position.value,
-          search_description: "Professional service provider",
+          search_description: 'Professional service provider',
           address1: elements.address1.value,
-          address2: "",
+          address2: '',
           city: elements.city.value,
-          state_ln: "Oregon",
-          country_ln: "United States",
+          state_ln: 'Oregon',
+          country_ln: 'United States',
           zip_code: elements.zipCode.value,
           website: elements.website.value,
-          booking_link: "",
-          blog: "",
+          booking_link: '',
+          blog: '',
           facebook: elements.facebook.value,
-          twitter: "",
-          linkedin: "",
-          youtube: "",
-          instagram: "",
-          pinterest: "",
-          tiktok: "",
-          snapchat: "",
-          whatsapp: ""
+          twitter: '',
+          linkedin: '',
+          youtube: '',
+          instagram: '',
+          pinterest: '',
+          tiktok: '',
+          snapchat: '',
+          whatsapp: ''
         }
       },
       itemListingForm: {
         enabled: true,
         fields: {
-          catId: "1",
-          "title[en_US]": "Quality Product for Sale",
-          "description[en_US]": "High quality product in excellent condition.",
-          country: "US",
-          regionId: "OR",
+          catId: '1',
+          'title[en_US]': 'Quality Product for Sale',
+          'description[en_US]': 'High quality product in excellent condition.',
+          country: 'US',
+          regionId: 'OR',
           city: elements.city.value,
-          cityArea: "Northeast",
+          cityArea: 'Northeast',
           address: elements.address1.value
         }
       }
     };
 
-    chrome.storage.sync.set({ formConfig: config }, function() {
+    chrome.storage.sync.set({ formConfig: config }, function () {
       showStatus('✓ Settings saved successfully!', 'success');
       console.log('Settings saved:', config);
     });
@@ -153,7 +153,7 @@ document.addEventListener('DOMContentLoaded', function() {
   function resetSettings() {
     if (confirm('Are you sure you want to reset all settings to default values?')) {
       const defaultConfig = typeof FORM_CONFIG !== 'undefined' ? FORM_CONFIG : {};
-      chrome.storage.sync.set({ formConfig: defaultConfig }, function() {
+      chrome.storage.sync.set({ formConfig: defaultConfig }, function () {
         loadSettings();
         showStatus('✓ Settings reset to default values', 'success');
       });
@@ -162,17 +162,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Export configuration
   function exportConfig() {
-    chrome.storage.sync.get(['formConfig'], function(result) {
+    chrome.storage.sync.get(['formConfig'], function (result) {
       const config = result.formConfig || {};
       const dataStr = JSON.stringify(config, null, 2);
-      const dataBlob = new Blob([dataStr], {type: 'application/json'});
+      const dataBlob = new Blob([dataStr], { type: 'application/json' });
       const url = URL.createObjectURL(dataBlob);
-      
+
       const link = document.createElement('a');
       link.href = url;
       link.download = 'form-automation-config.json';
       link.click();
-      
+
       showStatus('✓ Configuration exported!', 'success');
     });
   }
@@ -182,15 +182,15 @@ document.addEventListener('DOMContentLoaded', function() {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'application/json';
-    
-    input.onchange = function(event) {
+
+    input.onchange = function (event) {
       const file = event.target.files[0];
       if (file) {
         const reader = new FileReader();
-        reader.onload = function(e) {
+        reader.onload = function (e) {
           try {
             const config = JSON.parse(e.target.result);
-            chrome.storage.sync.set({ formConfig: config }, function() {
+            chrome.storage.sync.set({ formConfig: config }, function () {
               loadSettings();
               showStatus('✓ Configuration imported successfully!', 'success');
             });
@@ -201,7 +201,7 @@ document.addEventListener('DOMContentLoaded', function() {
         reader.readAsText(file);
       }
     };
-    
+
     input.click();
   }
 

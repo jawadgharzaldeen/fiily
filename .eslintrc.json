@@ -1,0 +1,91 @@
+{
+  "env": {
+    "browser": true,
+    "es2021": true,
+    "webextensions": true,
+    "node": true,
+    "jest": true
+  },
+  "extends": ["eslint:recommended", "plugin:prettier/recommended"],
+  "parserOptions": {
+    "ecmaVersion": 2021,
+    "sourceType": "module"
+  },
+  "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    "no-console": "off",
+    "no-debugger": "warn",
+    "prefer-const": "warn",
+    "no-var": "error",
+    "eqeqeq": ["error", "always"],
+    "curly": ["error", "all"],
+    "brace-style": ["error", "1tbs"],
+    "semi": ["error", "always"],
+    "quotes": ["error", "single", { "avoidEscape": true }],
+    "indent": ["error", 2, { "SwitchCase": 1 }],
+    "comma-dangle": ["error", "never"],
+    "no-trailing-spaces": "error",
+    "max-len": ["warn", { "code": 120, "ignoreUrls": true, "ignoreStrings": true }],
+    "no-multiple-empty-lines": ["error", { "max": 1 }],
+    "object-curly-spacing": ["error", "always"],
+    "array-bracket-spacing": ["error", "never"],
+    "space-before-function-paren": [
+      "error",
+      {
+        "anonymous": "always",
+        "named": "never",
+        "asyncArrow": "always"
+      }
+    ],
+    "keyword-spacing": ["error", { "before": true, "after": true }],
+    "space-infix-ops": "error",
+    "no-multi-spaces": "error",
+    "comma-spacing": ["error", { "before": false, "after": true }],
+    "arrow-spacing": ["error", { "before": true, "after": true }],
+    "no-undef": "error",
+    "no-redeclare": "error",
+    "no-dupe-keys": "error",
+    "no-dupe-args": "error",
+    "no-duplicate-case": "error"
+  },
+  "globals": {
+    "chrome": "readonly",
+    "DOMPurify": "readonly",
+    "storageController": "readonly",
+    "messageValidator": "readonly",
+    "configLoader": "readonly",
+    "fieldIndexer": "readonly",
+    "inputSanitizer": "readonly",
+    "errorHandler": "readonly",
+    "jQuery": "readonly",
+    "FIELD_MAPPINGS": "readonly",
+    "INPUT_TYPES_CONFIG": "readonly",
+    "FORM_CONFIG": "readonly",
+    "FormDetector": "writable",
+    "FieldFiller": "writable",
+    "StorageManager": "writable",
+    "EventHandler": "writable",
+    "FormAutomation": "writable",
+    "ErrorHandler": "writable",
+    "MessageValidator": "writable",
+    "ErrorBoundary": "writable",
+    "importScripts": "readonly"
+  },
+  "overrides": [
+    {
+      "files": ["**/__tests__/**/*.js"],
+      "env": {
+        "jest": true
+      },
+      "globals": {
+        "expect": "readonly",
+        "test": "readonly",
+        "describe": "readonly",
+        "beforeEach": "readonly",
+        "afterEach": "readonly",
+        "jest": "readonly",
+        "testUtils": "readonly"
+      }
+    }
+  ]
+}

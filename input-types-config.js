@@ -11,43 +11,70 @@ const INPUT_TYPES_CONFIG = {
     newsletter: {
       data: true,
       selectors: [
-        'newsletter', 'subscribe', 'subscribe_newsletter',
-        'email_updates', 'email_notifications', 'opt_in',
-        'receive_emails', 'marketing_emails', 'promotional_emails'
+        'newsletter',
+        'subscribe',
+        'subscribe_newsletter',
+        'email_updates',
+        'email_notifications',
+        'opt_in',
+        'receive_emails',
+        'marketing_emails',
+        'promotional_emails'
       ]
     },
-    
+
     termsAndConditions: {
       data: true,
       selectors: [
-        'terms', 'terms_and_conditions', 'terms_conditions',
-        'accept_terms', 'agree_terms', 'terms_of_service',
-        'tos', 'agree', 'accept', 'agree_to_terms'
+        'terms',
+        'terms_and_conditions',
+        'terms_conditions',
+        'accept_terms',
+        'agree_terms',
+        'terms_of_service',
+        'tos',
+        'agree',
+        'accept',
+        'agree_to_terms'
       ]
     },
-    
+
     privacyPolicy: {
       data: true,
       selectors: [
-        'privacy', 'privacy_policy', 'accept_privacy',
-        'agree_privacy', 'privacy_agreement', 'gdpr',
-        'data_protection', 'privacy_consent'
+        'privacy',
+        'privacy_policy',
+        'accept_privacy',
+        'agree_privacy',
+        'privacy_agreement',
+        'gdpr',
+        'data_protection',
+        'privacy_consent'
       ]
     },
-    
+
     rememberMe: {
       data: true,
       selectors: [
-        'remember', 'remember_me', 'rememberme', 'remember-me',
-        'stay_logged_in', 'keep_logged_in', 'auto_login'
+        'remember',
+        'remember_me',
+        'rememberme',
+        'remember-me',
+        'stay_logged_in',
+        'keep_logged_in',
+        'auto_login'
       ]
     },
-    
+
     notifications: {
       data: false,
       selectors: [
-        'notifications', 'push_notifications', 'enable_notifications',
-        'alerts', 'email_alerts', 'sms_notifications'
+        'notifications',
+        'push_notifications',
+        'enable_notifications',
+        'alerts',
+        'email_alerts',
+        'sms_notifications'
       ]
     }
   },
@@ -56,27 +83,19 @@ const INPUT_TYPES_CONFIG = {
   radioButtons: {
     gender: {
       data: 'male',
-      selectors: [
-        'gender', 'sex', 'gender_select', 'gender_option'
-      ],
+      selectors: ['gender', 'sex', 'gender_select', 'gender_option'],
       options: ['male', 'female', 'other', 'prefer_not_to_say']
     },
-    
+
     accountType: {
       data: 'personal',
-      selectors: [
-        'account_type', 'accounttype', 'account-type',
-        'user_type', 'usertype', 'membership_type'
-      ],
+      selectors: ['account_type', 'accounttype', 'account-type', 'user_type', 'usertype', 'membership_type'],
       options: ['personal', 'business', 'enterprise', 'professional']
     },
-    
+
     contactMethod: {
       data: 'email',
-      selectors: [
-        'contact_method', 'contactmethod', 'contact-method',
-        'preferred_contact', 'contact_preference'
-      ],
+      selectors: ['contact_method', 'contactmethod', 'contact-method', 'preferred_contact', 'contact_preference'],
       options: ['email', 'phone', 'sms', 'mail']
     }
   },
@@ -85,54 +104,50 @@ const INPUT_TYPES_CONFIG = {
   selectDropdowns: {
     country: {
       data: 'US',
-      selectors: [
-        'country', 'country_code', 'countrycode', 'country-code',
-        'country_select', 'nation', 'country_id'
-      ],
+      selectors: ['country', 'country_code', 'countrycode', 'country-code', 'country_select', 'nation', 'country_id'],
       options: ['US', 'CA', 'GB', 'AU', 'DE', 'FR', 'JP', 'IN']
     },
-    
+
     language: {
       data: 'en',
       selectors: [
-        'language', 'lang', 'locale', 'language_code',
-        'language_select', 'preferred_language', 'user_language'
+        'language',
+        'lang',
+        'locale',
+        'language_code',
+        'language_select',
+        'preferred_language',
+        'user_language'
       ],
       options: ['en', 'es', 'fr', 'de', 'ja', 'zh', 'ar', 'pt']
     },
-    
+
     timezone: {
       data: 'America/Los_Angeles',
-      selectors: [
-        'timezone', 'time_zone', 'tz', 'user_timezone',
-        'timezone_select', 'time_zone_select'
-      ],
+      selectors: ['timezone', 'time_zone', 'tz', 'user_timezone', 'timezone_select', 'time_zone_select'],
       options: [
-        'America/New_York', 'America/Chicago', 'America/Denver',
-        'America/Los_Angeles', 'Europe/London', 'Europe/Paris',
-        'Asia/Tokyo', 'Asia/Shanghai', 'Australia/Sydney'
+        'America/New_York',
+        'America/Chicago',
+        'America/Denver',
+        'America/Los_Angeles',
+        'Europe/London',
+        'Europe/Paris',
+        'Asia/Tokyo',
+        'Asia/Shanghai',
+        'Australia/Sydney'
       ]
     },
-    
+
     title: {
       data: 'Mr',
-      selectors: [
-        'title', 'salutation', 'prefix', 'name_prefix',
-        'honorific', 'title_select'
-      ],
+      selectors: ['title', 'salutation', 'prefix', 'name_prefix', 'honorific', 'title_select'],
       options: ['Mr', 'Mrs', 'Ms', 'Miss', 'Dr', 'Prof']
     },
-    
+
     industry: {
       data: 'Technology',
-      selectors: [
-        'industry', 'industry_type', 'business_industry',
-        'sector', 'field', 'industry_select'
-      ],
-      options: [
-        'Technology', 'Healthcare', 'Finance', 'Education',
-        'Manufacturing', 'Retail', 'Services', 'Other'
-      ]
+      selectors: ['industry', 'industry_type', 'business_industry', 'sector', 'field', 'industry_select'],
+      options: ['Technology', 'Healthcare', 'Finance', 'Education', 'Manufacturing', 'Retail', 'Services', 'Other']
     }
   },
 
@@ -141,46 +156,31 @@ const INPUT_TYPES_CONFIG = {
     birthDate: {
       data: '1990-01-15',
       type: 'date',
-      selectors: [
-        'birthdate', 'birth_date', 'date_of_birth', 'dob',
-        'birthday', 'birth_day', 'dateofbirth'
-      ]
+      selectors: ['birthdate', 'birth_date', 'date_of_birth', 'dob', 'birthday', 'birth_day', 'dateofbirth']
     },
-    
+
     startDate: {
       data: '2024-01-01',
       type: 'date',
-      selectors: [
-        'start_date', 'startdate', 'start-date', 'begin_date',
-        'from_date', 'fromdate', 'date_from'
-      ]
+      selectors: ['start_date', 'startdate', 'start-date', 'begin_date', 'from_date', 'fromdate', 'date_from']
     },
-    
+
     endDate: {
       data: '2024-12-31',
       type: 'date',
-      selectors: [
-        'end_date', 'enddate', 'end-date', 'finish_date',
-        'to_date', 'todate', 'date_to', 'expiry_date'
-      ]
+      selectors: ['end_date', 'enddate', 'end-date', 'finish_date', 'to_date', 'todate', 'date_to', 'expiry_date']
     },
-    
+
     appointmentTime: {
       data: '14:00',
       type: 'time',
-      selectors: [
-        'time', 'appointment_time', 'appointmenttime',
-        'preferred_time', 'meeting_time', 'schedule_time'
-      ]
+      selectors: ['time', 'appointment_time', 'appointmenttime', 'preferred_time', 'meeting_time', 'schedule_time']
     },
-    
+
     appointmentDateTime: {
       data: '2024-12-01T14:00',
       type: 'datetime-local',
-      selectors: [
-        'datetime', 'date_time', 'appointment_datetime',
-        'schedule_datetime', 'meeting_datetime'
-      ]
+      selectors: ['datetime', 'date_time', 'appointment_datetime', 'schedule_datetime', 'meeting_datetime']
     }
   },
 
@@ -189,17 +189,19 @@ const INPUT_TYPES_CONFIG = {
     favoriteColor: {
       data: '#667eea',
       selectors: [
-        'color', 'favorite_color', 'favouritecolor', 'preferred_color',
-        'theme_color', 'brand_color', 'accent_color'
+        'color',
+        'favorite_color',
+        'favouritecolor',
+        'preferred_color',
+        'theme_color',
+        'brand_color',
+        'accent_color'
       ]
     },
-    
+
     backgroundColor: {
       data: '#ffffff',
-      selectors: [
-        'background_color', 'bg_color', 'bgcolor',
-        'background', 'bg', 'page_background'
-      ]
+      selectors: ['background_color', 'bg_color', 'bgcolor', 'background', 'bg', 'page_background']
     }
   },
 
@@ -209,39 +211,28 @@ const INPUT_TYPES_CONFIG = {
       data: 25,
       min: 18,
       max: 100,
-      selectors: [
-        'age', 'age_range', 'user_age', 'your_age'
-      ]
+      selectors: ['age', 'age_range', 'user_age', 'your_age']
     },
-    
+
     budget: {
       data: 50000,
       min: 0,
       max: 1000000,
-      selectors: [
-        'budget', 'price_range', 'budget_range',
-        'max_budget', 'spending_limit', 'amount'
-      ]
+      selectors: ['budget', 'price_range', 'budget_range', 'max_budget', 'spending_limit', 'amount']
     },
-    
+
     experience: {
       data: 5,
       min: 0,
       max: 50,
-      selectors: [
-        'experience', 'years_experience', 'experience_years',
-        'work_experience', 'years_of_experience'
-      ]
+      selectors: ['experience', 'years_experience', 'experience_years', 'work_experience', 'years_of_experience']
     },
-    
+
     volume: {
       data: 50,
       min: 0,
       max: 100,
-      selectors: [
-        'volume', 'sound_volume', 'audio_volume',
-        'volume_level', 'sound_level'
-      ]
+      selectors: ['volume', 'sound_volume', 'audio_volume', 'volume_level', 'sound_level']
     }
   },
 
@@ -250,37 +241,25 @@ const INPUT_TYPES_CONFIG = {
     profilePicture: {
       data: null, // Files cannot be auto-filled for security
       accept: 'image/*',
-      selectors: [
-        'profile_picture', 'profilepicture', 'avatar',
-        'photo', 'profile_photo', 'user_image', 'picture'
-      ]
+      selectors: ['profile_picture', 'profilepicture', 'avatar', 'photo', 'profile_photo', 'user_image', 'picture']
     },
-    
+
     resume: {
       data: null,
       accept: '.pdf,.doc,.docx',
-      selectors: [
-        'resume', 'cv', 'curriculum_vitae', 'resume_file',
-        'cv_file', 'upload_resume', 'upload_cv'
-      ]
+      selectors: ['resume', 'cv', 'curriculum_vitae', 'resume_file', 'cv_file', 'upload_resume', 'upload_cv']
     },
-    
+
     document: {
       data: null,
       accept: '.pdf,.doc,.docx,.txt',
-      selectors: [
-        'document', 'file', 'upload', 'attachment',
-        'document_file', 'file_upload', 'upload_file'
-      ]
+      selectors: ['document', 'file', 'upload', 'attachment', 'document_file', 'file_upload', 'upload_file']
     },
-    
+
     image: {
       data: null,
       accept: 'image/*',
-      selectors: [
-        'image', 'img', 'picture', 'photo', 'upload_image',
-        'adimage', 'ad_image', 'product_image'
-      ]
+      selectors: ['image', 'img', 'picture', 'photo', 'upload_image', 'adimage', 'ad_image', 'product_image']
     }
   },
 
@@ -290,30 +269,21 @@ const INPUT_TYPES_CONFIG = {
       data: 1,
       min: 1,
       max: 99,
-      selectors: [
-        'quantity', 'qty', 'amount', 'count',
-        'number', 'num', 'quantity_field'
-      ]
+      selectors: ['quantity', 'qty', 'amount', 'count', 'number', 'num', 'quantity_field']
     },
-    
+
     price: {
       data: 100,
       min: 0,
       max: 999999,
-      selectors: [
-        'price', 'cost', 'amount', 'value',
-        'price_field', 'product_price', 'item_price'
-      ]
+      selectors: ['price', 'cost', 'amount', 'value', 'price_field', 'product_price', 'item_price']
     },
-    
+
     zipCode: {
       data: 10001,
       min: 0,
       max: 99999,
-      selectors: [
-        'zip', 'zipcode', 'zip_code', 'postal',
-        'postalcode', 'postal_code', 'postcode'
-      ]
+      selectors: ['zip', 'zipcode', 'zip_code', 'postal', 'postalcode', 'postal_code', 'postcode']
     }
   },
 
@@ -321,18 +291,12 @@ const INPUT_TYPES_CONFIG = {
   monthInputs: {
     expiryMonth: {
       data: '2025-12',
-      selectors: [
-        'expiry_month', 'expirymonth', 'expiration_month',
-        'exp_month', 'card_expiry', 'card_month'
-      ]
+      selectors: ['expiry_month', 'expirymonth', 'expiration_month', 'exp_month', 'card_expiry', 'card_month']
     },
-    
+
     startMonth: {
       data: '2024-01',
-      selectors: [
-        'start_month', 'startmonth', 'begin_month',
-        'from_month', 'month_from'
-      ]
+      selectors: ['start_month', 'startmonth', 'begin_month', 'from_month', 'month_from']
     }
   },
 
@@ -340,10 +304,7 @@ const INPUT_TYPES_CONFIG = {
   weekInputs: {
     selectedWeek: {
       data: '2024-W01',
-      selectors: [
-        'week', 'week_number', 'week_select',
-        'calendar_week', 'work_week'
-      ]
+      selectors: ['week', 'week_number', 'week_select', 'calendar_week', 'work_week']
     }
   }
 };
