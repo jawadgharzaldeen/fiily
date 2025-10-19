@@ -563,14 +563,14 @@ function setupEventListeners() {
   document.getElementById('saveAdvancedBtn')?.addEventListener('click', saveAdvancedSettings);
 
   // Dashboard actions
-  document.getElementById('exportDataBtn')?.addEventListener('click', exportData);
+  document.getElementById('exportDataBtn')?.addEventListener('click', exportToJson);
   document.getElementById('importDataBtn')?.addEventListener('click', openImportModal);
   document.getElementById('resetAllBtn')?.addEventListener('click', resetToDefaults);
 
   // Storage manager actions
   document.getElementById('addFieldBtn')?.addEventListener('click', () => openEditFieldModal('', {}));
   document.getElementById('refreshFieldsBtn')?.addEventListener('click', loadFieldsList);
-  document.getElementById('exportFieldsBtn')?.addEventListener('click', exportData);
+  document.getElementById('exportFieldsBtn')?.addEventListener('click', exportToJson);
   document.getElementById('importFieldsBtn')?.addEventListener('click', openImportModal);
   document.getElementById('clearStorageBtn')?.addEventListener('click', clearAllStorage);
   document.getElementById('deleteAllFieldsBtn')?.addEventListener('click', deleteAllFields);
