@@ -8,6 +8,7 @@ class FormAutomation {
     this.configLoader = typeof configLoader !== 'undefined' ? configLoader : null;
     this.fieldIndexer = typeof fieldIndexer !== 'undefined' ? fieldIndexer : null; // ISSUE #1 FIX
     this.inputSanitizer = typeof inputSanitizer !== 'undefined' ? inputSanitizer : null; // ISSUE #3 FIX
+    this.errorHandler = typeof errorHandler !== 'undefined' ? errorHandler : null; // ISSUE #4 FIX
     this.fieldMappings = {};
     this.inputTypesConfig = {};
     this.isRunning = false;
@@ -16,14 +17,34 @@ class FormAutomation {
   }
 
   // Initialize with data from storage or JSON configs
+  // ISSUE #4 FIX: Error boundary wraps initialization
   async initialize() {
     if (this.initialized) {
       console.log('ℹ️ Already initialized');
-      return;
+      return true;
     }
     
     console.log('🔧 Initializing FormAutomation...');
     
+    // Use error boundary if available
+    if (this.errorHandler) {
+      return await this.errorHandler.boundary(
+        async () => await this._initializeCore(),
+        {
+          fallback: false,
+          context: { operation: 'initialize', critical: true },
+          onError: (result) => {
+            console.error('🚨 Initialization failed:', result.userMessage);
+          }
+        }
+      );
+    }
+    
+    return await this._initializeCore();
+  }
+  
+  // Core initialization logic
+  async _initializeCore() {
     try {
       // Try to load from JSON configs first using configLoader
       if (this.configLoader) {
@@ -58,8 +79,7 @@ class FormAutomation {
         this.fieldMappings = FIELD_MAPPINGS;
         console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings from defaults`);
       } else {
-        console.error('❌ No field mappings available!');
-        this.fieldMappings = {};
+        throw new Error('No field mappings available - critical initialization failure');
       }
       
       // Load input types configuration
@@ -69,6 +89,12 @@ class FormAutomation {
             this.inputTypesConfig = await this.storageController.getAllInputTypes();
             console.log('✅ Loaded input types configuration from storage controller');
           } catch (error) {
+            if (this.errorHandler) {
+              this.errorHandler.handle(error, { 
+                operation: 'loadInputTypes', 
+                severity: 'medium' 
+              });
+            }
             console.warn('⚠️ Could not load input types from storage controller:', error);
             if (typeof INPUT_TYPES_CONFIG !== 'undefined') {
               this.inputTypesConfig = INPUT_TYPES_CONFIG;
@@ -91,15 +117,31 @@ class FormAutomation {
       
       this.initialized = true;
       console.log('✅ Initialization complete!');
+      return true;
       
     } catch (error) {
       console.error('❌ Initialization error:', error);
-      // Use default mappings as fallback
+      
+      // ISSUE #4 FIX: Structured error handling with recovery
+      if (this.errorHandler) {
+        const result = this.errorHandler.handle(error, { 
+          operation: 'initialize',
+          critical: true 
+        });
+        
+        console.error('🚨 Error details:', result.userMessage);
+      }
+      
+      // Try fallback to default mappings
       if (typeof FIELD_MAPPINGS !== 'undefined') {
         this.fieldMappings = FIELD_MAPPINGS;
         console.log('⚠️ Using fallback FIELD_MAPPINGS due to error');
+        this.initialized = true;
+        return true;
       }
-      this.initialized = true;
+      
+      this.initialized = false;
+      throw error;
     }
   }
 
@@ -505,6 +547,20 @@ class FormAutomation {
       }
     } catch (error) {
       console.error('Error during form automation:', error);
+      
+      // ISSUE #4 FIX: Structured error handling
+      if (this.errorHandler) {
+        const result = this.errorHandler.handle(error, { 
+          operation: 'detectAndFillForm',
+          severity: 'high'
+        });
+        return { 
+          success: false, 
+          message: result.userMessage,
+          errorDetails: result.error 
+        };
+      }
+      
       return { success: false, message: 'Error: ' + error.message };
     } finally {
       this.isRunning = false;
