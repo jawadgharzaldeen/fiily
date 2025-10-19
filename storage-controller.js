@@ -19,6 +19,18 @@ class StorageController {
     // ISSUE #2 FIX: Promise queue for sequential operation processing
     this.operationQueue = Promise.resolve();
     this.initPromise = null; // Cache initialization promise
+    
+    // ISSUE #5 FIX: Memory cache with invalidation
+    this.memoryCache = {
+      enabled: true,
+      data: null,
+      timestamp: null,
+      ttl: 5 * 60 * 1000 // 5 minutes cache lifetime
+    };
+    
+    // ISSUE #5 FIX: Lazy loading flags
+    this.inputTypesLoaded = false;
+    this.mappingsLoaded = false;
   }
   
   /**
@@ -44,12 +56,58 @@ class StorageController {
   }
 
   /**
+   * ISSUE #5 FIX: Check if memory cache is valid
+   * @private
+   */
+  _isCacheValid() {
+    if (!this.memoryCache.enabled || !this.memoryCache.data || !this.memoryCache.timestamp) {
+      return false;
+    }
+    
+    const age = Date.now() - this.memoryCache.timestamp;
+    return age < this.memoryCache.ttl;
+  }
+  
+  /**
+   * ISSUE #5 FIX: Update memory cache
+   * @private
+   */
+  _updateCache(mappings, inputTypes) {
+    if (this.memoryCache.enabled) {
+      this.memoryCache.data = { mappings, inputTypes };
+      this.memoryCache.timestamp = Date.now();
+    }
+  }
+  
+  /**
+   * ISSUE #5 FIX: Invalidate memory cache
+   */
+  invalidateCache() {
+    this.memoryCache.data = null;
+    this.memoryCache.timestamp = null;
+    console.log('🗑️ Memory cache invalidated');
+  }
+
+  /**
    * Initialize - Load data from Chrome storage or use defaults
    * Uses local storage instead of sync storage due to large data size
    * 
    * ISSUE #2 FIX: Uses cached promise to prevent multiple concurrent initializations
+   * ISSUE #5 FIX: Added memory cache layer for faster repeated access
    */
   async init() {
+    // ISSUE #5 FIX: Return from memory cache if valid
+    if (this._isCacheValid()) {
+      console.log('⚡ Using memory cache (< 1ms)');
+      this.currentMappings = this.memoryCache.data.mappings;
+      this.currentInputTypes = this.memoryCache.data.inputTypes;
+      return {
+        mappings: this.currentMappings,
+        inputTypes: this.currentInputTypes,
+        source: 'memory-cache'
+      };
+    }
+    
     // Return cached init promise if already initializing
     if (this.initPromise) {
       return this.initPromise;
@@ -59,38 +117,53 @@ class StorageController {
     if (this.currentMappings && this.currentInputTypes) {
       return {
         mappings: this.currentMappings,
-        inputTypes: this.currentInputTypes
+        inputTypes: this.currentInputTypes,
+        source: 'initialized'
       };
     }
     
     console.log('🔧 Initializing Storage Controller...');
+    const initStartTime = performance.now();
     
     // Cache the initialization promise
     this.initPromise = this._queueOperation(async () => {
       return new Promise((resolve) => {
-        // Use local storage instead of sync (supports larger data)
+        // ISSUE #5 FIX: Bulk load both keys in single storage call
         chrome.storage.local.get([this.storageKey, this.inputTypesKey], (result) => {
           // Load field mappings
           if (result[this.storageKey]) {
             this.currentMappings = result[this.storageKey];
+            this.mappingsLoaded = true;
             console.log('✅ Loaded custom field mappings from storage');
           } else {
             this.currentMappings = this.defaultMappings;
+            this.mappingsLoaded = true;
             console.log('✅ Using default field mappings');
           }
           
           // Load input types config
           if (result[this.inputTypesKey]) {
             this.currentInputTypes = result[this.inputTypesKey];
+            this.inputTypesLoaded = true;
             console.log('✅ Loaded custom input types from storage');
           } else {
             this.currentInputTypes = this.defaultInputTypes;
+            this.inputTypesLoaded = true;
             console.log('✅ Using default input types');
           }
           
+          // ISSUE #5 FIX: Update memory cache
+          this._updateCache(this.currentMappings, this.currentInputTypes);
+          
+          const initEndTime = performance.now();
+          const initDuration = (initEndTime - initStartTime).toFixed(2);
+          console.log(`⚡ Storage initialization: ${initDuration}ms`);
+          
           resolve({
             mappings: this.currentMappings,
-            inputTypes: this.currentInputTypes
+            inputTypes: this.currentInputTypes,
+            source: 'storage',
+            duration: initDuration
           });
         });
       });
@@ -131,6 +204,26 @@ class StorageController {
     const field = await this.getField(fieldKey);
     return field ? field.data : null;
   }
+  
+  /**
+   * ISSUE #5 FIX: Get multiple field mappings in one call
+   * @param {Array<string>} fieldKeys - Array of field keys
+   * @returns {Object} Object with fieldKey: mapping pairs
+   */
+  async getBulkMappings(fieldKeys) {
+    if (!this.currentMappings) {
+      await this.init();
+    }
+    
+    const result = {};
+    for (const key of fieldKeys) {
+      if (this.currentMappings[key]) {
+        result[key] = this.currentMappings[key];
+      }
+    }
+    
+    return result;
+  }
 
   /**
    * Update a single field's data value
@@ -152,6 +245,9 @@ class StorageController {
       }
 
       this.currentMappings[fieldKey].data = newValue;
+      
+      // ISSUE #5 FIX: Invalidate cache on write
+      this.invalidateCache();
       
       return new Promise((resolve) => {
         chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
@@ -322,6 +418,9 @@ class StorageController {
       }
 
       this.currentMappings = importedMappings;
+      
+      // ISSUE #5 FIX: Invalidate cache on import
+      this.invalidateCache();
 
       return new Promise((resolve) => {
         chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
@@ -452,14 +551,45 @@ class StorageController {
   // ==================== INPUT TYPES MANAGEMENT ====================
 
   /**
+   * ISSUE #5 FIX: Lazy load input types only when needed
+   * @private
+   */
+  async _lazyLoadInputTypes() {
+    if (this.inputTypesLoaded && this.currentInputTypes) {
+      return;
+    }
+    
+    console.log('⚡ Lazy loading input types...');
+    const loadStart = performance.now();
+    
+    return new Promise((resolve) => {
+      chrome.storage.local.get([this.inputTypesKey], (result) => {
+        if (result[this.inputTypesKey]) {
+          this.currentInputTypes = result[this.inputTypesKey];
+          console.log('✅ Lazy loaded custom input types');
+        } else {
+          this.currentInputTypes = this.defaultInputTypes;
+          console.log('✅ Using default input types (lazy)');
+        }
+        
+        this.inputTypesLoaded = true;
+        const loadEnd = performance.now();
+        console.log(`⚡ Input types lazy load: ${(loadEnd - loadStart).toFixed(2)}ms`);
+        resolve();
+      });
+    });
+  }
+
+  /**
    * Get all input types configuration
+   * ISSUE #5 FIX: Uses lazy loading if not already loaded
    * @returns {Object} All input types config
    */
   async getAllInputTypes() {
-    if (!this.currentInputTypes) {
-      await this.init();
+    if (!this.inputTypesLoaded) {
+      await this._lazyLoadInputTypes();
     }
-    return this.currentInputTypes;
+    return this.currentInputTypes || this.defaultInputTypes;
   }
 
   /**
