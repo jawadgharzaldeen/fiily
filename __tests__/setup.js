@@ -14,6 +14,15 @@ if (typeof performance === 'undefined') {
   };
 }
 
+// Load DOMPurify for XSS protection tests
+const fs = require('fs');
+const path = require('path');
+const dompurifyPath = path.join(__dirname, '..', 'dompurify.min.js');
+const dompurifyCode = fs.readFileSync(dompurifyPath, 'utf8');
+
+// Execute DOMPurify in global scope
+eval(dompurifyCode);
+
 // Mock storage backend
 const mockStorage = {
   local: new Map(),
