@@ -2,6 +2,28 @@
 console.log('🔧 Form Auto-Filler Pro - Background Worker Starting...');
 
 /**
+ * ISSUE #7 FIX: Health monitoring system
+ */
+const HEALTH_CHECK = {
+  interval: 20000,           // 20 seconds keepalive ping
+  timeout: 5000,             // 5 seconds max response time
+  maxConsecutiveFailures: 3, // Restart after 3 failures
+  enabled: true
+};
+
+let healthStatus = {
+  isHealthy: true,
+  lastPing: Date.now(),
+  consecutiveFailures: 0,
+  totalPings: 0,
+  totalFailures: 0,
+  startTime: Date.now(),
+  restarts: 0
+};
+
+let healthCheckInterval = null;
+
+/**
  * ISSUE #6 FIX: Script injection configuration
  * Scripts injected on-demand when user activates extension
  */
@@ -27,6 +49,178 @@ let domainWhitelist = [];
  * ISSUE #6 FIX: Track which tabs have scripts injected
  */
 const injectedTabs = new Set();
+
+/**
+ * ISSUE #7 FIX: Perform health check ping
+ */
+async function performHealthCheck() {
+  healthStatus.totalPings++;
+  
+  try {
+    const pingStart = Date.now();
+    
+    // Test storage access (critical dependency)
+    await new Promise((resolve, reject) => {
+      const timeoutId = setTimeout(() => {
+        reject(new Error('Health check timeout'));
+      }, HEALTH_CHECK.timeout);
+      
+      chrome.storage.local.get(['healthCheck'], (result) => {
+        clearTimeout(timeoutId);
+        if (chrome.runtime.lastError) {
+          reject(chrome.runtime.lastError);
+        } else {
+          resolve(result);
+        }
+      });
+    });
+    
+    const pingDuration = Date.now() - pingStart;
+    
+    // Update health status
+    healthStatus.isHealthy = true;
+    healthStatus.lastPing = Date.now();
+    healthStatus.consecutiveFailures = 0;
+    
+    console.log(`💚 Health check passed (${pingDuration}ms)`);
+    
+    // Log health status to storage periodically
+    await logHealthStatus();
+    
+    return true;
+  } catch (error) {
+    healthStatus.consecutiveFailures++;
+    healthStatus.totalFailures++;
+    healthStatus.isHealthy = healthStatus.consecutiveFailures < HEALTH_CHECK.maxConsecutiveFailures;
+    
+    console.error(`💔 Health check failed (${healthStatus.consecutiveFailures}/${HEALTH_CHECK.maxConsecutiveFailures}):`, error);
+    
+    // Attempt recovery if too many failures
+    if (healthStatus.consecutiveFailures >= HEALTH_CHECK.maxConsecutiveFailures) {
+      console.error('🚨 Background worker unhealthy - attempting recovery');
+      await attemptRecovery();
+    }
+    
+    return false;
+  }
+}
+
+/**
+ * ISSUE #7 FIX: Log health status to storage
+ */
+async function logHealthStatus() {
+  const uptime = Date.now() - healthStatus.startTime;
+  const uptimeMinutes = Math.floor(uptime / 60000);
+  
+  const healthLog = {
+    isHealthy: healthStatus.isHealthy,
+    lastPing: new Date(healthStatus.lastPing).toISOString(),
+    consecutiveFailures: healthStatus.consecutiveFailures,
+    totalPings: healthStatus.totalPings,
+    totalFailures: healthStatus.totalFailures,
+    successRate: ((healthStatus.totalPings - healthStatus.totalFailures) / healthStatus.totalPings * 100).toFixed(2) + '%',
+    uptimeMinutes: uptimeMinutes,
+    restarts: healthStatus.restarts,
+    timestamp: new Date().toISOString()
+  };
+  
+  try {
+    await new Promise((resolve) => {
+      chrome.storage.local.set({ backgroundWorkerHealth: healthLog }, resolve);
+    });
+  } catch (error) {
+    console.error('Failed to log health status:', error);
+  }
+}
+
+/**
+ * ISSUE #7 FIX: Attempt to recover from unhealthy state
+ */
+async function attemptRecovery() {
+  console.log('🔄 Attempting background worker recovery...');
+  
+  try {
+    // Clear any stuck operations
+    injectedTabs.clear();
+    
+    // Reload whitelist
+    await loadDomainWhitelist();
+    
+    // Reset health counters
+    healthStatus.consecutiveFailures = 0;
+    healthStatus.restarts++;
+    healthStatus.isHealthy = true;
+    
+    console.log('✅ Recovery successful');
+    await logHealthStatus();
+    
+    return true;
+  } catch (error) {
+    console.error('❌ Recovery failed:', error);
+    return false;
+  }
+}
+
+/**
+ * ISSUE #7 FIX: Start health monitoring
+ */
+function startHealthMonitoring() {
+  if (healthCheckInterval) {
+    clearInterval(healthCheckInterval);
+  }
+  
+  console.log(`💊 Starting health monitoring (${HEALTH_CHECK.interval}ms interval)`);
+  
+  // Immediate first check
+  performHealthCheck();
+  
+  // Schedule periodic checks
+  healthCheckInterval = setInterval(() => {
+    performHealthCheck();
+  }, HEALTH_CHECK.interval);
+}
+
+/**
+ * ISSUE #7 FIX: Stop health monitoring
+ */
+function stopHealthMonitoring() {
+  if (healthCheckInterval) {
+    clearInterval(healthCheckInterval);
+    healthCheckInterval = null;
+    console.log('💊 Health monitoring stopped');
+  }
+}
+
+/**
+ * ISSUE #7 FIX: Get current health status
+ */
+function getHealthStatus() {
+  const uptime = Date.now() - healthStatus.startTime;
+  
+  return {
+    ...healthStatus,
+    uptime: uptime,
+    uptimeFormatted: formatUptime(uptime),
+    successRate: healthStatus.totalPings > 0 
+      ? ((healthStatus.totalPings - healthStatus.totalFailures) / healthStatus.totalPings * 100).toFixed(2) + '%'
+      : 'N/A'
+  };
+}
+
+/**
+ * ISSUE #7 FIX: Format uptime for display
+ */
+function formatUptime(ms) {
+  const seconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  
+  if (days > 0) return `${days}d ${hours % 24}h`;
+  if (hours > 0) return `${hours}h ${minutes % 60}m`;
+  if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+  return `${seconds}s`;
+}
 
 /**
  * ISSUE #6 FIX: Load domain whitelist from storage
@@ -127,11 +321,18 @@ async function injectContentScripts(tabId) {
 /**
  * ISSUE #6 FIX: Initialize on extension install/update
  */
+/**
+ * ISSUE #6 FIX: Initialize on extension install/update
+ * ISSUE #7 FIX: Start health monitoring
+ */
 chrome.runtime.onInstalled.addListener(async () => {
   console.log('✅ Form Auto-Filler Pro installed/updated');
   
   // Load domain whitelist
   await loadDomainWhitelist();
+  
+  // ISSUE #7 FIX: Start health monitoring
+  startHealthMonitoring();
   
   // Set default storage values if needed
   chrome.storage.local.get(['domainWhitelist'], (result) => {
@@ -144,6 +345,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 
 /**
  * ISSUE #6 FIX: Handle messages from popup/content scripts
+ * ISSUE #7 FIX: Added health status endpoint
  * Validates sender and performs security checks
  */
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -218,6 +420,17 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           sendResponse({ success: true, whitelist: domainWhitelist });
           break;
           
+        case 'getHealthStatus':
+          // ISSUE #7 FIX: Return current health status
+          sendResponse({ success: true, health: getHealthStatus() });
+          break;
+          
+        case 'performHealthCheck':
+          // ISSUE #7 FIX: Trigger manual health check
+          const checkResult = await performHealthCheck();
+          sendResponse({ success: checkResult, health: getHealthStatus() });
+          break;
+          
         default:
           console.warn('⚠️ Unknown action:', request.action);
           sendResponse({ success: false, error: 'Unknown action' });
@@ -260,7 +473,15 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   }
 });
 
-// Load whitelist on startup
-loadDomainWhitelist();
-
-console.log('✅ Background worker initialized');
+/**
+ * ISSUE #7 FIX: Initialize on startup
+ */
+(async function init() {
+  // Load whitelist on startup
+  await loadDomainWhitelist();
+  
+  // ISSUE #7 FIX: Start health monitoring
+  startHealthMonitoring();
+  
+  console.log('✅ Background worker initialized');
+})();
