@@ -1,13 +1,15 @@
-# Bug Fix: StorageController Method Names
+# Bug Fix: StorageController Method Names & Export Function
 
 **Date:** October 19, 2025  
-**Commit:** 7a2ea00  
+**Commits:** 7a2ea00, 6397718  
 **Severity:** High (Breaking)  
 **Status:** ✅ Fixed
 
 ---
 
-## Problem
+## Problems Found
+
+### Issue #1: StorageController Method Names
 
 Users reported the **Unified Settings page was completely broken** with console errors:
 
@@ -16,7 +18,15 @@ TypeError: storageController.getFieldMappings is not a function
 TypeError: storageController.getInputTypesConfig is not a function
 ```
 
-This prevented:
+### Issue #2: Export Function Reference
+
+Additional error found during testing:
+
+```
+ReferenceError: exportData is not defined
+```
+
+Both issues prevented:
 - Loading settings
 - Viewing field mappings
 - Updating storage stats
@@ -24,7 +34,9 @@ This prevented:
 
 ---
 
-## Root Cause
+## Root Causes
+
+### Issue #1: Method Name Mismatch
 
 **Method name mismatch** between `unified-settings.js` and `storage-controller.js`:
 
@@ -33,13 +45,21 @@ This prevented:
 | `getFieldMappings()`            | `getAllMappings()`         |
 | `getInputTypesConfig()`         | `getAllInputTypes()`       |
 
-The `StorageController` class uses different naming conventions than expected.
+### Issue #2: Function Name Mismatch
+
+Event listeners referenced `exportData` but function was named `exportToJson`:
+
+| Incorrect Reference (called)    | Correct Function (exists)   |
+|----------------------------------|----------------------------|
+| `exportData`                    | `exportToJson()`           |
 
 ---
 
 ## Files Affected
 
-**unified-settings.js** - 6 occurrences fixed:
+**unified-settings.js** - 8 occurrences fixed total:
+
+### StorageController Method Names (6 fixes)
 
 1. **Line 61** - `loadAllSettings()`
    ```javascript
@@ -79,6 +99,26 @@ The `StorageController` class uses different naming conventions than expected.
    // AFTER
    const mappings = await storageController.getAllMappings();
    const inputTypes = await storageController.getAllInputTypes();
+   ```
+
+### Export Function References (2 fixes)
+
+5. **Line 566** - Export data button
+   ```javascript
+   // BEFORE
+   document.getElementById('exportDataBtn')?.addEventListener('click', exportData);
+   
+   // AFTER
+   document.getElementById('exportDataBtn')?.addEventListener('click', exportToJson);
+   ```
+
+6. **Line 573** - Export fields button
+   ```javascript
+   // BEFORE
+   document.getElementById('exportFieldsBtn')?.addEventListener('click', exportData);
+   
+   // AFTER
+   document.getElementById('exportFieldsBtn')?.addEventListener('click', exportToJson);
    ```
 
 ---
@@ -190,8 +230,8 @@ When modifying `storage-controller.js` or UI pages:
 
 **Status:** ✅ Fixed and deployed
 
-1. Source code updated: commit 7a2ea00
-2. Production build regenerated: 90 KB
+1. Source code updated: commits 7a2ea00, 6397718
+2. Production build regenerated: 90.08 KB
 3. Package ready: `dist/form-auto-filler-pro-v1.2.0.zip`
 4. All functionality verified working
 
@@ -201,4 +241,8 @@ When modifying `storage-controller.js` or UI pages:
 
 ## Conclusion
 
-Simple typo, major impact. The extension's form filling capabilities were never affected - only the settings UI was broken. Fix verified and deployed in production build.
+Two simple typos with major impact:
+1. Wrong method names for StorageController API
+2. Wrong function reference for export buttons
+
+The extension's form filling capabilities were never affected - only the settings UI was broken. Both fixes verified and deployed in production build.
