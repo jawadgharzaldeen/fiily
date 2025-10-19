@@ -348,4 +348,9 @@ class FieldFiller {
   }
 }
 
+// Export for testing
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { FieldFiller };
+}
+
 console.log('✅ FieldFiller module loaded');

@@ -240,4 +240,9 @@ class FormDetector {
   }
 }
 
+// Export for testing
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { FormDetector };
+}
+
 console.log('✅ FormDetector module loaded');
