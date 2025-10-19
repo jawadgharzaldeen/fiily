@@ -288,3 +288,8 @@ class EventHandler {
 }
 
 console.log('✅ EventHandler module loaded');
+
+// Export for testing
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { EventHandler };
+}

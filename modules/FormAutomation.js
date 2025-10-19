@@ -351,3 +351,8 @@ class FormAutomation {
 }
 
 console.log('✅ FormAutomation module loaded');
+
+// Export for testing
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { FormAutomation };
+}
