@@ -58,7 +58,7 @@ async function loadAllSettings() {
     console.log('📥 Loading all settings...');
 
     // Load field mappings
-    const mappings = await storageController.getFieldMappings();
+    const mappings = await storageController.getAllMappings();
 
     // Populate form fields
     const fieldIds = [
@@ -228,8 +228,8 @@ async function saveAdvancedSettings() {
 // ===== STORAGE STATISTICS =====
 async function updateStorageStats() {
   try {
-    const mappings = await storageController.getFieldMappings();
-    const inputTypes = await storageController.getInputTypesConfig();
+    const mappings = await storageController.getAllMappings();
+    const inputTypes = await storageController.getAllInputTypes();
 
     // Count field mappings
     const totalFields = Object.keys(mappings).length;
@@ -253,7 +253,7 @@ async function updateStorageStats() {
 async function loadFieldsList() {
   try {
     console.log('📋 Loading fields list...');
-    const mappings = await storageController.getFieldMappings();
+    const mappings = await storageController.getAllMappings();
     allFieldMappings = mappings;
 
     const fieldsList = document.getElementById('fieldsList');
@@ -391,11 +391,10 @@ async function deleteField(key) {
 }
 
 // ===== IMPORT/EXPORT =====
-async function exportData() {
+async function exportToJson() {
   try {
-    console.log('📥 Exporting data...');
-    const mappings = await storageController.getFieldMappings();
-    const inputTypes = await storageController.getInputTypesConfig();
+    const mappings = await storageController.getAllMappings();
+    const inputTypes = await storageController.getAllInputTypes();
 
     const exportData = {
       version: '1.1.0',
