@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   // Send message to content script
-  async function sendMessageToTab(action, callback) {
+  async function sendMessageToTab(action, callback, data = {}) {
     // ISSUE #6 FIX: Ensure scripts injected before sending message
     const injected = await ensureScriptsInjected();
     if (!injected) {
@@ -80,9 +80,23 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
 
-    chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+    chrome.tabs.query({active: true, currentWindow: true}, async function(tabs) {
       if (tabs[0]) {
-        chrome.tabs.sendMessage(tabs[0].id, {action: action}, function(response) {
+        // ISSUE #8 FIX: Add HMAC signature for sensitive operations
+        let message = { action: action, ...data };
+        
+        // Check if this is a sensitive operation that requires HMAC
+        if (typeof messageValidator !== 'undefined' && 
+            messageValidator.sensitiveOperations.includes(action)) {
+          const timestamp = Date.now();
+          const signature = await messageValidator.generateHMAC(action, data, timestamp);
+          message.timestamp = timestamp;
+          message.signature = signature;
+          message.data = data;
+          console.log('🔐 Added HMAC signature for', action);
+        }
+        
+        chrome.tabs.sendMessage(tabs[0].id, message, function(response) {
           if (chrome.runtime.lastError) {
             callback({ success: false, message: chrome.runtime.lastError.message });
           } else {

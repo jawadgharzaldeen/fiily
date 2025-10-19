@@ -2,6 +2,12 @@
 console.log('🔧 Form Auto-Filler Pro - Background Worker Starting...');
 
 /**
+ * ISSUE #8 FIX: Message validation system
+ * Import validator for secure inter-component communication
+ */
+importScripts('message-validator.js');
+
+/**
  * ISSUE #7 FIX: Health monitoring system
  */
 const HEALTH_CHECK = {
@@ -31,6 +37,7 @@ const CONTENT_SCRIPTS = [
   'dompurify.min.js',
   'input-sanitizer.js',
   'error-handler.js',
+  'message-validator.js',
   'field-mappings.js',
   'input-types-config.js',
   'storage-controller.js',
@@ -351,16 +358,23 @@ chrome.runtime.onInstalled.addListener(async () => {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   console.log('📨 Message received:', request.action, 'from', sender.id);
   
-  // ISSUE #8 PREP: Validate sender is from our extension
-  if (sender.id !== chrome.runtime.id) {
-    console.error('🚨 Invalid sender ID:', sender.id);
-    sendResponse({ success: false, error: 'Invalid sender' });
-    return false;
-  }
-  
-  // Handle different message actions
+  // ISSUE #8 FIX: Comprehensive message validation
   (async () => {
     try {
+      // Validate message using MessageValidator
+      const validation = await messageValidator.validate(request, sender);
+      
+      if (!validation.valid) {
+        console.error('🚨 Message validation failed:', validation.error, validation.code);
+        sendResponse({ 
+          success: false, 
+          error: validation.error,
+          code: validation.code
+        });
+        return;
+      }
+      
+      // Message validated - proceed with handling
       switch (request.action) {
         case 'injectScripts':
           // User clicked popup - inject scripts into active tab

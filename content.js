@@ -885,132 +885,172 @@ const automation = new FormAutomation();
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   console.log('📨 Message received:', request.action);
   
-  if (request.action === 'fillForm') {
-    if (automation) {
-      console.log('🚀 Starting form fill...');
-      automation.detectAndFillForm().then(result => {
-        console.log('📤 Sending result:', result);
-        sendResponse(result);
-      }).catch(error => {
-        console.error('❌ Fill error:', error);
-        sendResponse({ success: false, message: error.message });
-      });
-      return true; // Keep channel open for async response
-    } else {
-      sendResponse({ success: false, message: 'Automation not initialized' });
+  // ISSUE #8 FIX: Validate message before processing
+  (async () => {
+    try {
+      // Validate sender is from our extension
+      if (!sender || sender.id !== chrome.runtime.id) {
+        console.error('🚨 Invalid sender:', sender?.id);
+        sendResponse({ 
+          success: false, 
+          message: 'Invalid sender',
+          code: 'INVALID_SENDER'
+        });
+        return;
+      }
+      
+      // Check if messageValidator is available
+      if (typeof messageValidator === 'undefined') {
+        console.warn('⚠️ Message validator not loaded, using basic validation');
+        // Fallback to basic sender validation only
+      } else {
+        // Full validation using MessageValidator
+        const validation = await messageValidator.validate(request, sender);
+        
+        if (!validation.valid) {
+          console.error('🚨 Message validation failed:', validation.error);
+          sendResponse({ 
+            success: false, 
+            message: validation.error,
+            code: validation.code
+          });
+          return;
+        }
+      }
+      
+      // Message validated - process action
+      if (request.action === 'fillForm') {
+        if (automation) {
+          console.log('🚀 Starting form fill...');
+          automation.detectAndFillForm().then(result => {
+            console.log('📤 Sending result:', result);
+            sendResponse(result);
+          }).catch(error => {
+            console.error('❌ Fill error:', error);
+            sendResponse({ success: false, message: error.message });
+          });
+          return true; // Keep channel open for async response
+        } else {
+          sendResponse({ success: false, message: 'Automation not initialized' });
+        }
+      }
+      
+      if (request.action === 'getFormStats') {
+        if (automation) {
+          console.log('🔍 Getting form stats...');
+          automation.getFormStats().then(stats => {
+            console.log('📊 Stats:', stats);
+            sendResponse({ success: true, stats });
+          }).catch(error => {
+            console.error('❌ Stats error:', error);
+            sendResponse({ success: false, message: error.message });
+          });
+          return true; // Keep channel open for async response
+        } else {
+          sendResponse({ success: false, message: 'Automation not initialized' });
+        }
+      }
+      
+      if (request.action === 'updateConfig') {
+        // Configuration updates can be handled if needed for custom data
+        sendResponse({ success: true, message: 'Using universal field mappings' });
+      }
+      
+      if (request.action === 'autoSelectDropdowns') {
+        if (automation) {
+          console.log('📋 Auto-selecting dropdowns...');
+          automation.autoSelectAllDropdowns().then(result => {
+            sendResponse(result);
+          }).catch(error => {
+            console.error('❌ Auto-select error:', error);
+            sendResponse({ success: false, message: error.message });
+          });
+          return true;
+        } else {
+          sendResponse({ success: false, message: 'Automation not initialized' });
+        }
+      }
+      
+      if (request.action === 'autoCheckBoxes') {
+        if (automation) {
+          console.log('☑️ Auto-checking checkboxes...');
+          automation.autoCheckAllBoxes().then(result => {
+            sendResponse(result);
+          }).catch(error => {
+            console.error('❌ Auto-check error:', error);
+            sendResponse({ success: false, message: error.message });
+          });
+          return true;
+        } else {
+          sendResponse({ success: false, message: 'Automation not initialized' });
+        }
+      }
+      
+      if (request.action === 'autoClickRadios') {
+        if (automation) {
+          console.log('🔘 Auto-clicking radio buttons...');
+          automation.autoClickRadioButtons().then(result => {
+            sendResponse(result);
+          }).catch(error => {
+            console.error('❌ Auto-radio error:', error);
+            sendResponse({ success: false, message: error.message });
+          });
+          return true;
+        } else {
+          sendResponse({ success: false, message: 'Automation not initialized' });
+        }
+      }
+      
+      if (request.action === 'clearForm') {
+        if (automation) {
+          console.log('🧹 Clearing form...');
+          automation.clearAllFields().then(result => {
+            sendResponse(result);
+          }).catch(error => {
+            console.error('❌ Clear error:', error);
+            sendResponse({ success: false, message: error.message });
+          });
+          return true;
+        } else {
+          sendResponse({ success: false, message: 'Automation not initialized' });
+        }
+      }
+      
+      if (request.action === 'focusFirstField') {
+        if (automation) {
+          console.log('🎯 Focusing first field...');
+          automation.focusFirstField().then(result => {
+            sendResponse(result);
+          }).catch(error => {
+            console.error('❌ Focus error:', error);
+            sendResponse({ success: false, message: error.message });
+          });
+          return true;
+        } else {
+          sendResponse({ success: false, message: 'Automation not initialized' });
+        }
+      }
+      
+      if (request.action === 'clickSubmit') {
+        if (automation) {
+          console.log('🚀 Clicking submit...');
+          automation.clickSubmitButton().then(result => {
+            sendResponse(result);
+          }).catch(error => {
+            console.error('❌ Submit click error:', error);
+            sendResponse({ success: false, message: error.message });
+          });
+          return true;
+        } else {
+          sendResponse({ success: false, message: 'Automation not initialized' });
+        }
+      }
+      
+    } catch (error) {
+      console.error('❌ Message handler error:', error);
+      sendResponse({ success: false, message: error.message });
     }
-  }
-  
-  if (request.action === 'getFormStats') {
-    if (automation) {
-      console.log('🔍 Getting form stats...');
-      automation.getFormStats().then(stats => {
-        console.log('📊 Stats:', stats);
-        sendResponse({ success: true, stats });
-      }).catch(error => {
-        console.error('❌ Stats error:', error);
-        sendResponse({ success: false, message: error.message });
-      });
-      return true; // Keep channel open for async response
-    } else {
-      sendResponse({ success: false, message: 'Automation not initialized' });
-    }
-  }
-  
-  if (request.action === 'updateConfig') {
-    // Configuration updates can be handled if needed for custom data
-    sendResponse({ success: true, message: 'Using universal field mappings' });
-  }
-  
-  if (request.action === 'autoSelectDropdowns') {
-    if (automation) {
-      console.log('📋 Auto-selecting dropdowns...');
-      automation.autoSelectAllDropdowns().then(result => {
-        sendResponse(result);
-      }).catch(error => {
-        console.error('❌ Auto-select error:', error);
-        sendResponse({ success: false, message: error.message });
-      });
-      return true;
-    } else {
-      sendResponse({ success: false, message: 'Automation not initialized' });
-    }
-  }
-  
-  if (request.action === 'autoCheckBoxes') {
-    if (automation) {
-      console.log('☑️ Auto-checking checkboxes...');
-      automation.autoCheckAllBoxes().then(result => {
-        sendResponse(result);
-      }).catch(error => {
-        console.error('❌ Auto-check error:', error);
-        sendResponse({ success: false, message: error.message });
-      });
-      return true;
-    } else {
-      sendResponse({ success: false, message: 'Automation not initialized' });
-    }
-  }
-  
-  if (request.action === 'autoClickRadios') {
-    if (automation) {
-      console.log('🔘 Auto-clicking radio buttons...');
-      automation.autoClickRadioButtons().then(result => {
-        sendResponse(result);
-      }).catch(error => {
-        console.error('❌ Auto-radio error:', error);
-        sendResponse({ success: false, message: error.message });
-      });
-      return true;
-    } else {
-      sendResponse({ success: false, message: 'Automation not initialized' });
-    }
-  }
-  
-  if (request.action === 'clearForm') {
-    if (automation) {
-      console.log('🧹 Clearing form...');
-      automation.clearAllFields().then(result => {
-        sendResponse(result);
-      }).catch(error => {
-        console.error('❌ Clear error:', error);
-        sendResponse({ success: false, message: error.message });
-      });
-      return true;
-    } else {
-      sendResponse({ success: false, message: 'Automation not initialized' });
-    }
-  }
-  
-  if (request.action === 'focusFirstField') {
-    if (automation) {
-      console.log('🎯 Focusing first field...');
-      automation.focusFirstField().then(result => {
-        sendResponse(result);
-      }).catch(error => {
-        console.error('❌ Focus error:', error);
-        sendResponse({ success: false, message: error.message });
-      });
-      return true;
-    } else {
-      sendResponse({ success: false, message: 'Automation not initialized' });
-    }
-  }
-  
-  if (request.action === 'clickSubmit') {
-    if (automation) {
-      console.log('🚀 Clicking submit...');
-      automation.clickSubmitButton().then(result => {
-        sendResponse(result);
-      }).catch(error => {
-        console.error('❌ Submit click error:', error);
-        sendResponse({ success: false, message: error.message });
-      });
-      return true;
-    } else {
-      sendResponse({ success: false, message: 'Automation not initialized' });
-    }
-  }
+  })();
   
   return true;
 });

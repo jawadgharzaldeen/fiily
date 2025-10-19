@@ -43,6 +43,7 @@
         "dompurify.min.js",
         "input-sanitizer.js",
         "error-handler.js",
+        "message-validator.js",
         "field-mappings.js",
         "input-types-config.js",
         "storage-controller.js",

@@ -103,11 +103,25 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     try {
+      // ISSUE #8 FIX: Add HMAC signature for sensitive operation
+      const data = { domain };
+      const timestamp = Date.now();
+      let message = { 
+        action: 'addDomain', 
+        domain: domain,
+        data: data,
+        timestamp: timestamp
+      };
+      
+      // Add HMAC signature if validator available
+      if (typeof messageValidator !== 'undefined') {
+        const signature = await messageValidator.generateHMAC('addDomain', data, timestamp);
+        message.signature = signature;
+        console.log('🔐 Added HMAC signature for addDomain');
+      }
+      
       const response = await new Promise((resolve) => {
-        chrome.runtime.sendMessage({ 
-          action: 'addDomain', 
-          domain: domain 
-        }, resolve);
+        chrome.runtime.sendMessage(message, resolve);
       });
 
       if (response && response.success) {
@@ -132,11 +146,25 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     try {
+      // ISSUE #8 FIX: Add HMAC signature for sensitive operation
+      const data = { domain };
+      const timestamp = Date.now();
+      let message = { 
+        action: 'removeDomain', 
+        domain: domain,
+        data: data,
+        timestamp: timestamp
+      };
+      
+      // Add HMAC signature if validator available
+      if (typeof messageValidator !== 'undefined') {
+        const signature = await messageValidator.generateHMAC('removeDomain', data, timestamp);
+        message.signature = signature;
+        console.log('🔐 Added HMAC signature for removeDomain');
+      }
+      
       const response = await new Promise((resolve) => {
-        chrome.runtime.sendMessage({ 
-          action: 'removeDomain', 
-          domain: domain 
-        }, resolve);
+        chrome.runtime.sendMessage(message, resolve);
       });
 
       if (response && response.success) {
