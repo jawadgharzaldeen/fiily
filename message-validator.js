@@ -19,20 +19,43 @@ class MessageValidator {
     // Message type whitelist per sender context
     this.allowedMessages = {
       // Messages from popup/options/UI pages to background
+      // Messages sent by extension pages (popup, options, etc.)
       extension: [
+        'ping', // Check if content script is ready
         'injectScripts',
-        'getDomainWhitelist',
+        'ensureInjection', // Auto-injection for reliable connections
         'addDomain',
         'removeDomain',
         'getHealthStatus',
-        'performHealthCheck'
+        'performHealthCheck',
+        'getFormStats',
+        'fillForm',
+        'autoSelectDropdowns',
+        'autoCheckBoxes',
+        'autoClickRadios',
+        'clearForm',
+        'focusFirstField',
+        'clickSubmit'
       ],
 
       // Messages from content scripts to background
-      content: ['scriptInjected', 'formDetected', 'fillComplete', 'errorReport'],
+      content: [
+        'scriptInjected', 
+        'formDetected', 
+        'fillComplete', 
+        'errorReport', 
+        'getFieldMappings', 
+        'getInputTypes', 
+        'ping',
+        'formLearned',
+        'addFieldMapping',
+        'formCaptured',
+        'aiAnalyzeElement'
+      ],
 
       // Messages from background/popup to content scripts
       tab: [
+        'ping', // Check if content script is ready
         'fillForm',
         'getFormStats',
         'autoSelectDropdowns',
@@ -299,10 +322,14 @@ class MessageValidator {
       return rateLimitValidation;
     }
 
-    // 5. Validate HMAC for sensitive operations
-    const hmacValidation = await this.validateHMAC(request);
-    if (!hmacValidation.valid) {
-      return hmacValidation;
+    // 5. Validate HMAC for sensitive operations (skip for extension popup context)
+    if (context !== 'extension') {
+      const hmacValidation = await this.validateHMAC(request);
+      if (!hmacValidation.valid) {
+        return hmacValidation;
+      }
+    } else {
+      console.log('🔓 Skipping HMAC validation for extension popup context');
     }
 
     console.log('✅ Message validated successfully');
@@ -363,6 +390,8 @@ class MessageValidator {
 }
 
 // Create global validator instance
+// Used by background.js, content.js, domain-whitelist.js, etc.
+// eslint-disable-next-line no-unused-vars
 const messageValidator = new MessageValidator();
 
 console.log('✅ Message validator loaded');

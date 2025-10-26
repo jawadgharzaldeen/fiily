@@ -1,5 +1,5 @@
 /**
- * StorageManager Module - Storage Abstraction Layer
+ * FormStorageManager Module - Storage Abstraction Layer
  *
  * Responsibilities:
  * - Load field mappings from storage/config
@@ -8,7 +8,7 @@
  * - Handle initialization and fallbacks
  */
 
-class StorageManager {
+class FormStorageManager {
   constructor(dependencies = {}) {
     this.storageController = dependencies.storageController || null;
     this.configLoader = dependencies.configLoader || null;
@@ -23,11 +23,11 @@ class StorageManager {
    */
   async initialize() {
     if (this.initialized) {
-      console.log('ℹ️ StorageManager already initialized');
+      console.log('ℹ️ FormStorageManager already initialized');
       return true;
     }
 
-    console.log('🔧 Initializing StorageManager...');
+    console.log('🔧 Initializing FormStorageManager...');
 
     try {
       await this._loadConfigurations();
@@ -48,53 +48,70 @@ class StorageManager {
 
   /**
    * Load configurations from storage/JSON
+   * LAZY LOADING FIX: Request data from background service worker cache
    */
   async _loadConfigurations() {
-    // Try to load from JSON configs first using configLoader
-    if (this.configLoader) {
-      console.log('📦 Loading from JSON configuration files...');
-      const configs = await this.configLoader.loadConfigs();
+    // Try to load from background service worker (lazy loading with cache)
+    try {
+      console.log('📦 Requesting field mappings from background service worker...');
+      const mappingsResponse = await chrome.runtime.sendMessage({ action: 'getFieldMappings' });
 
-      // Check storage controller for user overrides
-      if (this.storageController) {
-        const storedMappings = await this.storageController.getAllMappings();
-        const storedInputTypes = await this.storageController.getAllInputTypes();
-
-        // Merge JSON configs with storage (storage takes precedence)
-        this.fieldMappings = Object.keys(storedMappings).length > 0 ? storedMappings : configs.fieldMappings;
-        this.inputTypesConfig = Object.keys(storedInputTypes).length > 0 ? storedInputTypes : configs.inputTypesConfig;
-
-        console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings`);
-        console.log(`✅ Loaded ${Object.keys(this.inputTypesConfig).length} input type categories`);
+      if (mappingsResponse?.success && mappingsResponse.data) {
+        this.fieldMappings = mappingsResponse.data;
+        console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings from cache`);
       } else {
-        // Use JSON configs directly
-        this.fieldMappings = configs.fieldMappings;
-        this.inputTypesConfig = configs.inputTypesConfig;
-        console.log('✅ Using JSON configurations (no storage controller)');
+        throw new Error('Failed to fetch field mappings from background');
       }
-    } else if (this.storageController) {
-      // Fallback to storage controller only
-      console.log('📦 Loading from storage controller...');
-      this.fieldMappings = await this.storageController.getAllMappings();
-      this.inputTypesConfig = await this.storageController.getAllInputTypes();
-      console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings from storage`);
-    } else if (typeof FIELD_MAPPINGS !== 'undefined') {
-      // Fallback to default JS constants
-      console.log('📦 Storage controller not available, using FIELD_MAPPINGS...');
-      this.fieldMappings = FIELD_MAPPINGS;
-      console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings from defaults`);
-    } else {
-      throw new Error('No field mappings available - critical initialization failure');
+    } catch (error) {
+      console.warn('⚠️ Could not load field mappings from background, trying fallback:', error);
+
+      // Fallback: Try storage controller
+      if (this.storageController) {
+        try {
+          console.log('📦 Fallback: Loading from storage controller...');
+          this.fieldMappings = await this.storageController.getAllMappings();
+          console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings from storage`);
+        } catch (storageError) {
+          console.warn('⚠️ Storage controller failed, trying embedded constants:', storageError);
+          if (typeof FIELD_MAPPINGS !== 'undefined') {
+            console.log('📦 Fallback: Using embedded FIELD_MAPPINGS...');
+            this.fieldMappings = FIELD_MAPPINGS;
+            console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings from defaults`);
+          } else {
+            throw new Error('No field mappings available - critical initialization failure');
+          }
+        }
+      } else if (typeof FIELD_MAPPINGS !== 'undefined') {
+        // Last resort: Use embedded constants
+        console.log('📦 Fallback: Using embedded FIELD_MAPPINGS...');
+        this.fieldMappings = FIELD_MAPPINGS;
+        console.log(`✅ Loaded ${Object.keys(this.fieldMappings).length} field mappings from defaults`);
+      } else {
+        throw new Error('No field mappings available - critical initialization failure');
+      }
     }
 
-    // Load input types configuration if not already loaded
-    if (!this.inputTypesConfig || Object.keys(this.inputTypesConfig).length === 0) {
+    // Load input types configuration
+    try {
+      console.log('📦 Requesting input types from background service worker...');
+      const typesResponse = await chrome.runtime.sendMessage({ action: 'getInputTypes' });
+
+      if (typesResponse?.success && typesResponse.data) {
+        this.inputTypesConfig = typesResponse.data;
+        console.log(`✅ Loaded ${Object.keys(this.inputTypesConfig).length} input type categories from cache`);
+      } else {
+        throw new Error('Failed to fetch input types from background');
+      }
+    } catch (error) {
+      console.warn('⚠️ Could not load input types from background, using fallback:', error);
+
+      // Fallback options
       if (this.storageController) {
         try {
           this.inputTypesConfig = await this.storageController.getAllInputTypes();
-          console.log('✅ Loaded input types configuration from storage controller');
-        } catch (error) {
-          console.warn('⚠️ Could not load input types from storage controller:', error);
+          console.log('✅ Loaded input types from storage controller');
+        } catch (storageError) {
+          console.warn('⚠️ Storage controller failed:', storageError);
           if (typeof INPUT_TYPES_CONFIG !== 'undefined') {
             this.inputTypesConfig = INPUT_TYPES_CONFIG;
             console.log('✅ Using default INPUT_TYPES_CONFIG');
@@ -146,9 +163,9 @@ class StorageManager {
   }
 }
 
-console.log('✅ StorageManager module loaded');
+console.log('✅ FormStorageManager module loaded');
 
 // Export for testing
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { StorageManager };
+  module.exports = { FormStorageManager };
 }

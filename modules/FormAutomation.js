@@ -28,7 +28,7 @@ class FormAutomation {
       errorHandler: this.errorHandler
     });
 
-    this.storage = new StorageManager({
+    this.storage = new FormStorageManager({
       storageController: this.storageController,
       configLoader: this.configLoader,
       errorHandler: this.errorHandler
@@ -115,70 +115,15 @@ class FormAutomation {
   async _fillAllFields(fieldMappings) {
     let filledCount = 0;
 
-    for (const [fieldName, mapping] of Object.entries(fieldMappings)) {
+    for (const mapping of Object.values(fieldMappings)) {
       if (!mapping || !mapping.selectors || !mapping.data) {
         continue;
       }
 
-      // Try each selector variant
-      for (const selector of mapping.selectors) {
-        let filled = false;
-
-        // Try input field
-        const input = document.querySelector(`input${selector}`);
-        if (input) {
-          const inputType = input.type?.toLowerCase() || 'text';
-
-          if (inputType === 'checkbox') {
-            filled = await this.filler.fillCheckbox(selector, mapping.data === 'true' || mapping.data === true);
-          } else if (inputType === 'radio') {
-            // Radio buttons handled separately
-            continue;
-          } else if (inputType === 'date' || inputType === 'datetime-local') {
-            filled = await this.filler.fillDate(selector, mapping.data);
-          } else if (inputType === 'range') {
-            filled = await this.filler.fillRange(selector, mapping.data);
-          } else if (inputType === 'color') {
-            filled = await this.filler.fillColor(selector, mapping.data);
-          } else if (inputType === 'file') {
-            filled = await this.filler.handleFileInput(selector);
-          } else {
-            filled = await this.filler.fillInput(selector, mapping.data);
-          }
-
-          if (filled) {
-            filledCount++;
-            break; // First successful selector wins
-          }
-        }
-
-        // Try textarea
-        if (!filled) {
-          const textarea = document.querySelector(`textarea${selector}`);
-          if (textarea) {
-            filled = await this.filler.fillTextarea(selector, mapping.data);
-            if (filled) {
-              filledCount++;
-              break;
-            }
-          }
-        }
-
-        // Try select
-        if (!filled) {
-          const select = document.querySelector(`select${selector}`);
-          if (select) {
-            filled = await this.filler.selectOption(selector, mapping.data);
-            if (filled) {
-              filledCount++;
-              break;
-            }
-          }
-        }
-
-        if (filled) {
-          break;
-        }
+      // ERROR BOUNDARY FIX: Wrap each field operation in error boundary
+      const fieldResult = await this._safelyFillField(mapping);
+      if (fieldResult.success) {
+        filledCount++;
       }
 
       // Small delay between fields
@@ -186,6 +131,107 @@ class FormAutomation {
     }
 
     return filledCount;
+  }
+
+  /**
+   * ERROR BOUNDARY FIX: Safely fill a single field with error isolation
+   * @param {Object} mapping - Field mapping with selectors and data
+   * @returns {Object} Result object with success flag
+   */
+  async _safelyFillField(mapping) {
+    // Use error boundary if available
+    if (this.errorHandler) {
+      return await this.errorHandler.boundary(
+        async () => {
+          return await this._attemptFieldFill(mapping);
+        },
+        {
+          fallback: { success: false, error: 'Field fill failed safely' },
+          context: { 
+            operation: 'fillField',
+            fieldData: mapping.data?.substring(0, 50) || 'undefined'
+          },
+          onError: (result) => {
+            console.warn(`⚠️ Field fill failed gracefully: ${result.error.message}`);
+          }
+        }
+      );
+    } else {
+      // Fallback if error handler not available
+      try {
+        return await this._attemptFieldFill(mapping);
+      } catch (error) {
+        console.error('❌ Field fill error (no error handler):', error);
+        return { success: false, error: error.message };
+      }
+    }
+  }
+
+  /**
+   * ERROR BOUNDARY FIX: Attempt to fill a field with all selector variants
+   * @param {Object} mapping - Field mapping with selectors and data  
+   * @returns {Object} Result object with success flag
+   */
+  async _attemptFieldFill(mapping) {
+    // Try each selector variant
+    for (const selector of mapping.selectors) {
+      let filled = false;
+
+      // Try input field
+      const input = document.querySelector(`input${selector}`);
+      if (input) {
+        const inputType = input.type?.toLowerCase() || 'text';
+
+        if (inputType === 'checkbox') {
+          filled = await this.filler.fillCheckbox(selector, mapping.data === 'true' || mapping.data === true);
+        } else if (inputType === 'radio') {
+          // Radio buttons handled separately
+          continue;
+        } else if (inputType === 'date' || inputType === 'datetime-local') {
+          filled = await this.filler.fillDate(selector, mapping.data);
+        } else if (inputType === 'range') {
+          filled = await this.filler.fillRange(selector, mapping.data);
+        } else if (inputType === 'color') {
+          filled = await this.filler.fillColor(selector, mapping.data);
+        } else if (inputType === 'file') {
+          filled = await this.filler.handleFileInput(selector);
+        } else {
+          filled = await this.filler.fillInput(selector, mapping.data);
+        }
+
+        if (filled) {
+          return { success: true, selector, inputType };
+        }
+      }
+
+      // Try textarea
+      if (!filled) {
+        const textarea = document.querySelector(`textarea${selector}`);
+        if (textarea) {
+          filled = await this.filler.fillTextarea(selector, mapping.data);
+          if (filled) {
+            return { success: true, selector, elementType: 'textarea' };
+          }
+        }
+      }
+
+      // Try select
+      if (!filled) {
+        const select = document.querySelector(`select${selector}`);
+        if (select) {
+          filled = await this.filler.selectOption(selector, mapping.data);
+          if (filled) {
+            return { success: true, selector, elementType: 'select' };
+          }
+        }
+      }
+
+      if (filled) {
+        return { success: true, selector };
+      }
+    }
+
+    return { success: false, error: 'No matching elements found for any selector' };
   }
 
   /**
@@ -204,50 +250,80 @@ class FormAutomation {
    * Auto-select all dropdowns (first option)
    */
   async autoSelectAllDropdowns() {
-    try {
-      const dropdowns = this.detector.findAllDropdowns();
-      let selectedCount = 0;
+    // ERROR BOUNDARY FIX: Wrap dropdown operations
+    if (this.errorHandler) {
+      return await this.errorHandler.boundary(
+        async () => await this._performAutoSelectDropdowns(),
+        {
+          fallback: { success: false, message: 'Auto-select failed safely', selectedCount: 0 },
+          context: { operation: 'autoSelectDropdowns' }
+        }
+      );
+    } else {
+      return await this._performAutoSelectDropdowns();
+    }
+  }
 
-      for (const dropdown of dropdowns) {
+  async _performAutoSelectDropdowns() {
+    const dropdowns = this.detector.findAllDropdowns();
+    let selectedCount = 0;
+
+    for (const dropdown of dropdowns) {
+      try {
         if (dropdown.options.length > 1) {
           dropdown.selectedIndex = 1; // Select first non-default option
           this.filler.triggerEvents(dropdown);
           selectedCount++;
         }
+      } catch (error) {
+        console.warn('⚠️ Failed to select dropdown option:', error);
+        // Continue with other dropdowns
       }
-
-      const message = `Auto-selected ${selectedCount} dropdown${selectedCount !== 1 ? 's' : ''}`;
-      console.log(`✅ ${message}`);
-      return { success: true, message, selectedCount };
-    } catch (error) {
-      console.error('❌ Error auto-selecting dropdowns:', error);
-      return { success: false, message: error.message };
     }
+
+    const message = `Auto-selected ${selectedCount} dropdown${selectedCount !== 1 ? 's' : ''}`;
+    console.log(`✅ ${message}`);
+    return { success: true, message, selectedCount };
   }
 
   /**
    * Auto-check all checkboxes
    */
   async autoCheckAllBoxes() {
-    try {
-      const checkboxes = this.detector.findAllCheckboxes();
-      let checkedCount = 0;
+    // ERROR BOUNDARY FIX: Wrap checkbox operations
+    if (this.errorHandler) {
+      return await this.errorHandler.boundary(
+        async () => await this._performAutoCheckBoxes(),
+        {
+          fallback: { success: false, message: 'Auto-check failed safely', checkedCount: 0 },
+          context: { operation: 'autoCheckBoxes' }
+        }
+      );
+    } else {
+      return await this._performAutoCheckBoxes();
+    }
+  }
 
-      for (const checkbox of checkboxes) {
+  async _performAutoCheckBoxes() {
+    const checkboxes = this.detector.findAllCheckboxes();
+    let checkedCount = 0;
+
+    for (const checkbox of checkboxes) {
+      try {
         if (!checkbox.checked) {
           checkbox.checked = true;
           this.filler.triggerEvents(checkbox);
           checkedCount++;
         }
+      } catch (error) {
+        console.warn('⚠️ Failed to check checkbox:', error);
+        // Continue with other checkboxes
       }
-
-      const message = `Auto-checked ${checkedCount} checkbox${checkedCount !== 1 ? 'es' : ''}`;
-      console.log(`✅ ${message}`);
-      return { success: true, message, checkedCount };
-    } catch (error) {
-      console.error('❌ Error auto-checking boxes:', error);
-      return { success: false, message: error.message };
     }
+
+    const message = `Auto-checked ${checkedCount} checkbox${checkedCount !== 1 ? 'es' : ''}`;
+    console.log(`✅ ${message}`);
+    return { success: true, message, checkedCount };
   }
 
   /**
@@ -258,7 +334,7 @@ class FormAutomation {
       const radioGroups = this.detector.findAllRadioGroups();
       let clickedCount = 0;
 
-      for (const [groupName, radios] of radioGroups) {
+      for (const radios of radioGroups.values()) {
         if (radios.length > 0 && !radios.some((r) => r.checked)) {
           radios[0].checked = true;
           this.filler.triggerEvents(radios[0]);

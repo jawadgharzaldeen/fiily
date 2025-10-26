@@ -13,10 +13,181 @@ class FieldFiller {
   constructor(dependencies = {}) {
     this.inputSanitizer = dependencies.inputSanitizer || null;
     this.errorHandler = dependencies.errorHandler || null;
+    
+    // Track context validity (prevents filling after extension updates)
+    this.contextValid = true;
+    
+    // Listen for context invalidation
+    if (typeof chrome !== 'undefined' && chrome.runtime) {
+      chrome.runtime.onMessage.addListener((message) => {
+        if (message.type === 'CONTEXT_INVALID') {
+          this.contextValid = false;
+          console.warn('⚠️ Extension context invalidated - filling disabled');
+        }
+      });
+    }
   }
 
   /**
-   * Fill text input field
+   * Check if element is visible (enhanced version from Desktop extension)
+   */
+  isElementVisible(element) {
+    if (!element) return false;
+    
+    // Check computed style
+    const style = window.getComputedStyle(element);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+      return false;
+    }
+    
+    // Check if element has offsetParent (more reliable than checking styles)
+    return element.offsetParent !== null;
+  }
+
+  /**
+   * Enhanced fill with event simulation (Desktop extension approach)
+   * Works with React, Vue, Angular, and other frameworks
+   */
+  async fillFieldEnhanced(field, value, fieldType = 'unknown') {
+    // Context validation
+    if (!this.contextValid) {
+      console.warn('⚠️ Context invalid, skipping fill');
+      return false;
+    }
+    
+    if (!field || !this.isElementVisible(field)) {
+      console.warn('⚠️ Attempted to fill non-visible or null field');
+      return false;
+    }
+
+    try {
+      // Check if field is disabled or readonly
+      if (field.disabled || field.readOnly) {
+        console.warn(`⚠️ Field is disabled/readonly:`, field);
+        return false;
+      }
+
+      // Sanitize value if sanitizer available
+      const sanitizedValue = this.inputSanitizer ? this.inputSanitizer.sanitizeText(value) : value;
+
+      // Check if field already has the correct value (avoid duplicate work)
+      if (field.value === sanitizedValue) {
+        console.log(`✓ Field already has correct value: ${fieldType}`);
+        return true;
+      }
+
+      // Set the value
+      field.value = sanitizedValue;
+      
+      // 🚀 ENHANCED EVENT SIMULATION for framework compatibility
+      // Dispatch events that common frameworks listen for
+      field.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+      
+      // Some frameworks need focus/blur for validation
+      field.focus();
+      field.blur();
+
+      // React-specific: Clear value tracker if exists
+      if (field._valueTracker) {
+        field._valueTracker.setValue('');
+      }
+
+      // ✨ VISUAL FEEDBACK (Desktop extension feature)
+      // Add green glow for 2 seconds
+      const originalBoxShadow = field.style.boxShadow;
+      field.style.boxShadow = '0 0 5px green';
+      setTimeout(() => { 
+        field.style.boxShadow = originalBoxShadow; 
+      }, 2000);
+      
+      console.log(`✅ Field filled successfully: ${fieldType}`, {
+        id: field.id || 'no-id',
+        name: field.name || 'no-name',
+        type: field.type || 'unknown-type',
+        value: field.type === 'password' ? '********' : sanitizedValue
+      });
+      
+      return true;
+    } catch (error) {
+      console.error(`❌ Error filling field ${fieldType}:`, error);
+      if (this.errorHandler) {
+        this.errorHandler.handle(error, {
+          operation: 'fillFieldEnhanced',
+          context: { fieldType },
+          severity: 'medium'
+        });
+      }
+      return false;
+    }
+  }
+
+  /**
+   * Fill rich text editor (TinyMCE, contenteditable, iframe-based)
+   * NEW FEATURE from Desktop extension
+   */
+  async fillRichTextEditor(field, value) {
+    try {
+      // Handle contenteditable divs
+      if (field.contentEditable === 'true' || field.classList.contains('mceContentBody')) {
+        field.innerHTML = value;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+        console.log('✅ Filled contenteditable field');
+        return true;
+      }
+      
+      // Handle iframe-based editors (TinyMCE)
+      if (field.tagName.toLowerCase() === 'iframe') {
+        try {
+          const iframeDoc = field.contentDocument || field.contentWindow.document;
+          const body = iframeDoc.body;
+          if (body) {
+            body.innerHTML = value;
+            // Trigger events on iframe
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+            console.log('✅ Filled iframe editor');
+            return true;
+          }
+        } catch (iframeError) {
+          console.warn('⚠️ Cannot access iframe content (cross-origin):', iframeError);
+        }
+      }
+      
+      return false;
+    } catch (error) {
+      console.error('❌ Error filling rich text editor:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Fill password fields (NEW FEATURE from Desktop extension)
+   */
+  async fillPasswordFields(passwordValue) {
+    if (!passwordValue) {
+      console.log('ℹ️ No password value to fill');
+      return { filled: 0, total: 0 };
+    }
+
+    const passwordFields = document.querySelectorAll('input[type="password"]');
+    console.log(`🔐 Found ${passwordFields.length} password fields`);
+    
+    let filled = 0;
+    passwordFields.forEach(field => {
+      if (this.isElementVisible(field) && field.value !== passwordValue) {
+        const success = this.fillFieldEnhanced(field, passwordValue, 'password');
+        if (success) filled++;
+      } else if (this.isElementVisible(field) && field.value === passwordValue) {
+        console.log('✓ Password field already has correct value');
+      }
+    });
+    
+    return { filled, total: passwordFields.length };
+  }
+
+  /**
+   * Fill text input field (updated to use enhanced method)
    */
   async fillInput(selector, value, useTyping = false) {
     const element = document.querySelector(`input${selector}`);

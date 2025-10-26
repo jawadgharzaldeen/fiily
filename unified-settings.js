@@ -1,13 +1,27 @@
 // Unified Settings JavaScript
 // Combines functionality from options.js, storage-manager.js, and unified-options.js
 
-// Global state
-let currentEditingField = null;
-let allFieldMappings = {};
+// Global state (used by modal functions)
+// eslint-disable-next-line no-unused-vars
+let currentEditingField = null; // Tracks which field is being edited in modal
+
+// Initialize SafeDOM for XSS-safe DOM manipulation
+let safeDOM = null;
 
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', async function () {
   console.log('🚀 Initializing Unified Settings...');
+
+  // Initialize SafeDOM
+  try {
+    // eslint-disable-next-line no-undef
+    safeDOM = new SafeDOM();
+    console.log('✅ SafeDOM initialized');
+  } catch (error) {
+    console.error('❌ Failed to initialize SafeDOM:', error);
+    alert('Security module failed to load. Please reload the page.');
+    return;
+  }
 
   // Setup tab navigation
   setupTabs();
@@ -127,7 +141,7 @@ async function saveAllSettings() {
     for (const fieldId of fieldIds) {
       const element = document.getElementById(fieldId);
       if (element && element.value) {
-        await storageController.updateFieldData(fieldId, element.value);
+        await storageController.updateFieldValue(fieldId, element.value);
       }
     }
 
@@ -149,7 +163,7 @@ async function savePersonalInfo() {
     for (const fieldId of fields) {
       const element = document.getElementById(fieldId);
       if (element && element.value) {
-        await storageController.updateFieldData(fieldId, element.value);
+        await storageController.updateFieldValue(fieldId, element.value);
       }
     }
 
@@ -170,7 +184,7 @@ async function saveContactInfo() {
     for (const fieldId of fields) {
       const element = document.getElementById(fieldId);
       if (element && element.value) {
-        await storageController.updateFieldData(fieldId, element.value);
+        await storageController.updateFieldValue(fieldId, element.value);
       }
     }
 
@@ -191,7 +205,7 @@ async function saveSocialMedia() {
     for (const fieldId of fields) {
       const element = document.getElementById(fieldId);
       if (element && element.value) {
-        await storageController.updateFieldData(fieldId, element.value);
+        await storageController.updateFieldValue(fieldId, element.value);
       }
     }
 
@@ -212,7 +226,7 @@ async function saveAdvancedSettings() {
     for (const fieldId of fields) {
       const element = document.getElementById(fieldId);
       if (element && element.value) {
-        await storageController.updateFieldData(fieldId, element.value);
+        await storageController.updateFieldValue(fieldId, element.value);
       }
     }
 
@@ -225,27 +239,50 @@ async function saveAdvancedSettings() {
   }
 }
 
-// ===== STORAGE STATISTICS =====
+// ===== UTILITY: FORMAT BYTES =====
+/**
+ * Formats byte size into human-readable string
+ * @param {number} bytes - Size in bytes
+ * @returns {string} Formatted string
+ */
+function formatBytes(bytes) {
+  if (bytes === 0) {
+    return '0 B';
+  }
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(2)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+// ===== STORAGE STATS =====
 async function updateStorageStats() {
   try {
-    const mappings = await storageController.getAllMappings();
-    const inputTypes = await storageController.getAllInputTypes();
+    // ✅ FIX: Added validation for chrome.storage availability
+    if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+      console.warn('⚠️ Chrome storage API not available for stats');
+      const sizeElement = document.getElementById('storageSize');
+      if (sizeElement) {
+        sizeElement.textContent = 'N/A';
+      }
+      return;
+    }
 
-    // Count field mappings
-    const totalFields = Object.keys(mappings).length;
-    document.getElementById('totalFieldsCount').textContent = totalFields;
-
-    // Count input types
-    const inputTypesCount = Object.keys(inputTypes).length;
-    document.getElementById('inputTypesCount').textContent = inputTypesCount;
-
-    // Calculate storage size
     chrome.storage.local.getBytesInUse(null, (bytes) => {
-      const kb = (bytes / 1024).toFixed(2);
-      document.getElementById('storageSize').textContent = kb + ' KB';
+      const sizeElement = document.getElementById('storageSize');
+      if (sizeElement) {
+        sizeElement.textContent = formatBytes(bytes);
+      }
     });
   } catch (error) {
     console.error('Error updating storage stats:', error);
+    const sizeElement = document.getElementById('storageSize');
+    if (sizeElement) {
+      sizeElement.textContent = 'Error';
+    }
   }
 }
 
@@ -254,10 +291,10 @@ async function loadFieldsList() {
   try {
     console.log('📋 Loading fields list...');
     const mappings = await storageController.getAllMappings();
-    allFieldMappings = mappings;
+    // ✅ FIX: Removed unused global variable assignment
 
     const fieldsList = document.getElementById('fieldsList');
-    fieldsList.innerHTML = '';
+    safeDOM.clear(fieldsList); // XSS-safe clear
 
     // Get search query
     const searchQuery = document.getElementById('searchFields')?.value.toLowerCase() || '';
@@ -275,6 +312,7 @@ async function loadFieldsList() {
 
       const fieldItem = document.createElement('div');
       fieldItem.className = 'field-item';
+      fieldItem.dataset.fieldKey = key; // Add data attribute for filtering
 
       const fieldInfo = document.createElement('div');
       fieldInfo.className = 'field-info';
@@ -300,12 +338,12 @@ async function loadFieldsList() {
 
       const editBtn = document.createElement('button');
       editBtn.className = 'btn btn-info btn-small';
-      editBtn.innerHTML = '✏️ Edit';
+      safeDOM.setText(editBtn, '✏️ Edit'); // XSS-safe
       editBtn.onclick = () => openEditFieldModal(key, value);
 
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'btn btn-danger btn-small';
-      deleteBtn.innerHTML = '🗑️ Delete';
+      safeDOM.setText(deleteBtn, '🗑️ Delete'); // XSS-safe
       deleteBtn.onclick = () => deleteField(key);
 
       fieldActions.appendChild(editBtn);
@@ -318,6 +356,9 @@ async function loadFieldsList() {
     });
 
     console.log(`✅ Loaded ${Object.keys(mappings).length} field mappings`);
+
+    // Update stats dashboard after loading fields
+    await updateStatsDashboard();
   } catch (error) {
     console.error('Error loading fields list:', error);
     showAlert('Error loading fields list.', 'error');
@@ -358,11 +399,11 @@ async function saveFieldFromModal() {
       .map((s) => s.trim())
       .filter((s) => s);
 
-    // Update field
-    await storageController.updateFieldData(fieldName, fieldData);
-    if (selectors.length > 0) {
-      await storageController.updateFieldSelectors(fieldName, selectors);
-    }
+    // Update field mapping (both data and selectors)
+    await storageController.updateFieldMapping(fieldName, {
+      data: fieldData,
+      selectors: selectors.length > 0 ? selectors : []
+    });
 
     closeEditFieldModal();
     await loadFieldsList();
@@ -448,11 +489,11 @@ async function importData() {
     }
 
     // Import field mappings
-    await storageController.setFieldMappings(data.fieldMappings);
+    await storageController.updateAllMappings(data.fieldMappings);
 
     // Import input types if present
     if (data.inputTypes) {
-      await storageController.setInputTypesConfig(data.inputTypes);
+      await storageController.updateAllInputTypes(data.inputTypes);
     }
 
     closeImportModal();
@@ -474,8 +515,8 @@ async function resetToDefaults() {
 
   try {
     console.log('🔄 Resetting to defaults...');
-    await storageController.resetFieldMappings();
-    await storageController.resetInputTypesConfig();
+    await storageController.resetToDefaults();
+    await storageController.resetInputTypesToDefaults();
 
     await loadAllSettings();
     await loadFieldsList();
@@ -517,7 +558,7 @@ async function deleteAllFields() {
   }
 
   try {
-    await storageController.setFieldMappings({});
+    await storageController.updateAllMappings({});
     await loadFieldsList();
     await updateStorageStats();
     showAlert('✅ All field mappings deleted!', 'success');
@@ -546,10 +587,19 @@ function showButtonLoading(btnId, loading) {
 
   if (loading) {
     btn.disabled = true;
-    btn.innerHTML = btn.innerHTML.replace(/^[^ ]+ /, '<span class="spinner"></span> ');
+    // Add spinner class instead of innerHTML manipulation
+    btn.classList.add('loading');
+    const originalText = btn.textContent;
+    btn.dataset.originalText = originalText; // Store for restoration
+    safeDOM.setText(btn, '⏳ ' + originalText.split(' ').slice(1).join(' '));
   } else {
     btn.disabled = false;
-    btn.innerHTML = btn.innerHTML.replace('<span class="spinner"></span> ', btn.innerHTML.split(' ')[1] + ' ');
+    btn.classList.remove('loading');
+    // Restore original text if stored
+    if (btn.dataset.originalText) {
+      safeDOM.setText(btn, btn.dataset.originalText);
+      delete btn.dataset.originalText;
+    }
   }
 }
 
@@ -596,6 +646,222 @@ function setupEventListeners() {
       closeImportModal();
     }
   });
+
+  // Add New Field modal controls
+  document.getElementById('addNewFieldBtn')?.addEventListener('click', openAddFieldModal);
+  document.getElementById('addFieldModalClose')?.addEventListener('click', closeAddFieldModal);
+  document.getElementById('addFieldCancelBtn')?.addEventListener('click', closeAddFieldModal);
+  document.getElementById('addFieldSaveBtn')?.addEventListener('click', saveNewField);
+
+  // Close Add Field modal when clicking outside
+  document.getElementById('addFieldModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'addFieldModal') {
+      closeAddFieldModal();
+    }
+  });
+
+  // Initialize stats dashboard
+  updateStatsDashboard();
+}
+
+// ========================================
+// ADD NEW FIELD MODAL FUNCTIONS
+// ========================================
+
+/**
+ * Opens the Add New Field modal
+ */
+function openAddFieldModal() {
+  const modal = document.getElementById('addFieldModal');
+  if (modal) {
+    modal.style.display = 'flex';
+    // Reset form
+    document.getElementById('newFieldKey').value = '';
+    document.getElementById('newFieldData').value = '';
+    document.getElementById('newFieldSelectors').value = '';
+  }
+}
+
+/**
+ * Closes the Add New Field modal
+ */
+function closeAddFieldModal() {
+  const modal = document.getElementById('addFieldModal');
+  if (modal) {
+    modal.style.display = 'none';
+  }
+}
+
+/**
+ * Saves a new field to storage
+ */
+async function saveNewField() {
+  const fieldKey = document.getElementById('newFieldKey').value.trim();
+  const fieldData = document.getElementById('newFieldData').value.trim();
+  const fieldSelectors = document.getElementById('newFieldSelectors').value.trim();
+
+  // Validate inputs
+  if (!fieldKey) {
+    alert('⚠️ Field Key is required!');
+    return;
+  }
+  if (!fieldData) {
+    alert('⚠️ Field Data is required!');
+    return;
+  }
+  if (!fieldSelectors) {
+    alert('⚠️ At least one selector is required!');
+    return;
+  }
+
+  // Validate field key format (alphanumeric + underscores)
+  if (!/^[a-zA-Z0-9_]+$/.test(fieldKey)) {
+    alert('⚠️ Field Key can only contain letters, numbers, and underscores!');
+    return;
+  }
+
+  // Parse selectors (comma-separated)
+  const selectorsArray = fieldSelectors
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+
+  if (selectorsArray.length === 0) {
+    alert('⚠️ Please provide at least one valid selector!');
+    return;
+  }
+
+  try {
+    // Check if field already exists
+    const existingMappings = await storageController.getAllMappings();
+    if (existingMappings[fieldKey]) {
+      alert('⚠️ A field with this key already exists! Please use a different key.');
+      return;
+    }
+
+    // Add field using storage controller
+    // ✅ FIX: Pass data and selectors separately (not as object)
+    await storageController.addField(fieldKey, fieldData, selectorsArray);
+    console.log(`✅ Added new field: ${fieldKey}`);
+    alert(`✅ Field "${fieldKey}" added successfully!`);
+
+    // Close modal and refresh
+    closeAddFieldModal();
+    await loadFieldsList();
+    await updateStatsDashboard();
+  } catch (error) {
+    console.error('❌ Error adding new field:', error);
+    alert('❌ Error adding field: ' + error.message);
+  }
+}
+
+// ========================================
+// SEARCH/FILTER FUNCTIONS
+// ========================================
+
+/**
+ * Filters the fields list based on search input
+ * Called by inline event handler in settings.html
+ */
+// eslint-disable-next-line no-unused-vars
+function filterFieldsList() {
+  const searchInput = document.getElementById('searchFields');
+  const resultCounter = document.getElementById('searchResultCount');
+  const fieldsList = document.getElementById('fieldsList');
+
+  if (!searchInput || !fieldsList) {
+    return;
+  }
+
+  const searchTerm = searchInput.value.toLowerCase().trim();
+  const fieldItems = fieldsList.querySelectorAll('.field-item');
+  let visibleCount = 0;
+
+  fieldItems.forEach((item) => {
+    const fieldKey = item.dataset.fieldKey?.toLowerCase() || '';
+    const fieldText = item.textContent.toLowerCase();
+
+    if (searchTerm === '' || fieldKey.includes(searchTerm) || fieldText.includes(searchTerm)) {
+      item.style.display = 'flex';
+      visibleCount++;
+    } else {
+      item.style.display = 'none';
+    }
+  });
+
+  // Update result counter
+  if (resultCounter) {
+    if (searchTerm === '') {
+      resultCounter.textContent = '';
+    } else {
+      resultCounter.textContent = `${visibleCount} result${visibleCount !== 1 ? 's' : ''}`;
+    }
+  }
+}
+
+// ========================================
+// STATS DASHBOARD FUNCTIONS
+// ========================================
+
+/**
+ * Updates the stats dashboard with current data
+ */
+async function updateStatsDashboard() {
+  try {
+    // Get stats from storage controller
+    const stats = await storageController.getStats();
+    const inputTypesStats = await storageController.getInputTypesStats();
+
+    // Update field mappings stats
+    document.getElementById('totalFieldsCount').textContent = stats.totalFields || 0;
+    document.getElementById('totalSelectorsCount').textContent = stats.totalSelectors || 0;
+
+    // Update input types count
+    document.getElementById('totalInputTypesCount').textContent = inputTypesStats.totalInputTypes || 0;
+
+    // Update storage size
+    const storageSize = await getStorageSize();
+    document.getElementById('storageSizeDisplay').textContent = storageSize;
+
+    console.log('📊 Stats dashboard updated:', { stats, inputTypesStats, storageSize });
+  } catch (error) {
+    console.error('❌ Error updating stats dashboard:', error);
+  }
+}
+
+/**
+ * Calculates and formats the storage size
+ * ✅ FIX: Added comprehensive error handling for storage access
+ */
+async function getStorageSize() {
+  try {
+    // Check if chrome.storage is available
+    if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+      console.warn('⚠️ Chrome storage API not available');
+      return 'N/A';
+    }
+
+    const storage = await chrome.storage.local.get(null);
+
+    // Validate storage object
+    if (!storage || typeof storage !== 'object') {
+      console.warn('⚠️ Invalid storage data received');
+      return 'N/A';
+    }
+
+    const sizeInBytes = JSON.stringify(storage).length;
+
+    if (sizeInBytes < 1024) {
+      return `${sizeInBytes} B`;
+    } else if (sizeInBytes < 1024 * 1024) {
+      return `${(sizeInBytes / 1024).toFixed(2)} KB`;
+    } else {
+      return `${(sizeInBytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+  } catch (error) {
+    console.error('❌ Error calculating storage size:', error);
+    return 'N/A';
+  }
 }
 
 console.log('📄 Unified Settings script loaded');

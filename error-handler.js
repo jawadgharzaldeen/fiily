@@ -19,6 +19,7 @@ class ErrorHandler {
     this.errorCounts = {};
     this.lastErrorTime = {};
     this.storageKey = 'errorTracking';
+    this._saveTimeout = null; // Track timeout for cleanup
 
     // Error severity levels
     this.SEVERITY = {
@@ -158,7 +159,7 @@ class ErrorHandler {
    * @private
    */
   _getUserMessage(errorDetails) {
-    const { severity, message, context } = errorDetails;
+    const { severity, message } = errorDetails;
 
     // Critical errors
     if (severity === this.SEVERITY.CRITICAL) {
@@ -252,11 +253,30 @@ class ErrorHandler {
   }
 
   /**
-   * Generate unique error ID
+   * Generate unique error ID using crypto.randomUUID()
+   * Falls back to secure random if crypto API not available
    * @private
    */
   _generateErrorId() {
-    return `err_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    try {
+      // Use crypto.randomUUID() for true random IDs (preferred)
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return `err_${Date.now()}_${crypto.randomUUID()}`;
+      }
+      // Fallback: Use crypto.getRandomValues() for secure random
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+        const array = new Uint32Array(2);
+        crypto.getRandomValues(array);
+        return `err_${Date.now()}_${array[0].toString(36)}_${array[1].toString(36)}`;
+      }
+      // Last resort fallback (should rarely happen in modern browsers/extensions)
+      console.warn('⚠️ crypto API not available, using Date-based ID');
+      return `err_${Date.now()}_${performance.now().toString(36).replace('.', '')}`;
+    } catch (error) {
+      // Ultimate fallback if everything fails
+      console.error('❌ Failed to generate secure error ID:', error);
+      return `err_${Date.now()}_fallback`;
+    }
   }
 
   /**
@@ -407,9 +427,28 @@ class ErrorHandler {
       return fallback;
     }
   }
+
+  /**
+   * Cleanup method - clears pending timeouts
+   * Should be called when page unloads or extension is disabled
+   */
+  cleanup() {
+    if (this._saveTimeout) {
+      clearTimeout(this._saveTimeout);
+      this._saveTimeout = null;
+      console.log('🧹 Error handler cleanup: cleared pending timeout');
+    }
+  }
 }
 
 // Create global instance
 if (typeof window !== 'undefined') {
   window.errorHandler = new ErrorHandler();
+
+  // Add cleanup on page unload to prevent memory leaks
+  window.addEventListener('beforeunload', () => {
+    if (window.errorHandler && typeof window.errorHandler.cleanup === 'function') {
+      window.errorHandler.cleanup();
+    }
+  });
 }

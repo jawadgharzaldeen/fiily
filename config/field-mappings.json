@@ -274,16 +274,7 @@
   },
   "blog": {
     "data": "https://johndoe.blog",
-    "selectors": [
-      "blog",
-      "blog_url",
-      "blogurl",
-      "blog-url",
-      "blog_link",
-      "bloglink",
-      "blog_site",
-      "weblog"
-    ]
+    "selectors": ["blog", "blog_url", "blogurl", "blog-url", "blog_link", "bloglink", "blog_site", "weblog"]
   },
   "bookingLink": {
     "data": "https://calendly.com/johndoe",
@@ -366,16 +357,7 @@
   },
   "listingType": {
     "data": "premium",
-    "selectors": [
-      "listing_type",
-      "listingtype",
-      "listing-type",
-      "type",
-      "plan",
-      "package",
-      "membership",
-      "tier"
-    ]
+    "selectors": ["listing_type", "listingtype", "listing-type", "type", "plan", "package", "membership", "tier"]
   },
   "profession": {
     "data": "5",

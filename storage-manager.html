@@ -381,6 +381,120 @@
     .back-link:hover {
       background: #5a6268;
     }
+
+    /* Pattern Badge Styles (from html-analyzer) */
+    .pattern-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 600;
+      margin-left: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .pattern-country-codes { background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%); color: white; }
+    .pattern-months { background: linear-gradient(135deg, #2196f3 0%, #03a9f4 100%); color: white; }
+    .pattern-years { background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%); color: white; }
+    .pattern-card-types { background: linear-gradient(135deg, #ff9800 0%, #ffc107 100%); color: white; }
+    .pattern-titles { background: linear-gradient(135deg, #607d8b 0%, #78909c 100%); color: white; }
+    .pattern-gender { background: linear-gradient(135deg, #e91e63 0%, #f48fb1 100%); color: white; }
+    .pattern-account-type { background: linear-gradient(135deg, #00bcd4 0%, #4dd0e1 100%); color: white; }
+    .pattern-contact-method { background: linear-gradient(135deg, #3f51b5 0%, #5c6bc0 100%); color: white; }
+    .pattern-yes-no, .pattern-newsletter, .pattern-terms, .pattern-privacy, .pattern-remember-me {
+      background: linear-gradient(135deg, #795548 0%, #a1887f 100%);
+      color: white;
+    }
+
+    /* Option indicator */
+    .has-options-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      background: #e8f5e9;
+      color: #2e7d32;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 600;
+      margin-left: 8px;
+      border: 1px solid #a5d6a7;
+    }
+
+    .option-count {
+      color: #667eea;
+      font-weight: 600;
+      font-size: 12px;
+      margin-left: 5px;
+    }
+
+    /* Options preview */
+    .options-preview {
+      margin-top: 8px;
+      padding: 8px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      border-left: 3px solid #4caf50;
+      font-size: 12px;
+      color: #666;
+      display: none;
+    }
+
+    .options-preview.show {
+      display: block;
+    }
+
+    .option-tag {
+      display: inline-block;
+      padding: 2px 6px;
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      border-radius: 4px;
+      margin: 2px;
+      font-size: 10px;
+      color: #1565c0;
+    }
+
+    /* Pattern filter */
+    .filter-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .filter-select {
+      padding: 10px;
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      font-size: 14px;
+      min-width: 200px;
+      transition: border-color 0.3s;
+    }
+
+    .filter-select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    /* Expanded options display */
+    .field-item.expanded {
+      background: #f8f9fa;
+    }
+
+    .toggle-options-btn {
+      background: transparent;
+      border: none;
+      color: #667eea;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 4px 8px;
+      margin-left: 10px;
+      text-decoration: underline;
+    }
+
+    .toggle-options-btn:hover {
+      color: #764ba2;
+    }
   </style>
 </head>
 <body>
@@ -425,6 +539,22 @@
               <div class="stat-value" id="storageSize">-</div>
               <div class="stat-label">Storage Size (bytes)</div>
             </div>
+            <div class="stat-box">
+              <div class="stat-value" id="fieldsWithOptions">-</div>
+              <div class="stat-label">Fields with Options</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="patternsDetected">-</div>
+              <div class="stat-label">Patterns Detected</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pattern Distribution -->
+        <div class="section">
+          <div class="section-title">🎯 Pattern Distribution</div>
+          <div id="patternDistribution" class="field-list">
+            <!-- Pattern stats will be populated here -->
           </div>
         </div>
       </div>
@@ -455,10 +585,27 @@
           <input type="file" id="fieldsFileInput" accept=".json">
         </div>
 
-        <!-- Search Section -->
+        <!-- Search and Filter Section -->
         <div class="section">
-          <div class="search-box">
-            <input type="text" id="searchFieldsInput" placeholder="🔍 Search fields...">
+          <div class="filter-group">
+            <input type="text" id="searchFieldsInput" class="filter-select" placeholder="🔍 Search fields..." style="flex: 1;">
+            <select id="patternFilter" class="filter-select">
+              <option value="">All Patterns</option>
+              <option value="has-options">Fields with Options</option>
+              <option value="country-codes">🌍 Country Codes</option>
+              <option value="months">📅 Months</option>
+              <option value="years">🗓️ Years</option>
+              <option value="card-types">💳 Card Types</option>
+              <option value="titles">👤 Titles</option>
+              <option value="gender">⚧ Gender</option>
+              <option value="account-type">🏢 Account Type</option>
+              <option value="contact-method">📞 Contact Method</option>
+              <option value="yes-no">✓ Yes/No</option>
+              <option value="newsletter">📧 Newsletter</option>
+              <option value="terms">📜 Terms</option>
+              <option value="privacy">🔒 Privacy</option>
+              <option value="remember-me">🔐 Remember Me</option>
+            </select>
           </div>
         </div>
 
@@ -581,6 +728,8 @@
     </div>
   </div>
 
+  <script src="dompurify.min.js"></script>
+  <script src="modules/SafeDOM.js"></script>
   <script src="field-mappings.js"></script>
   <script src="input-types-config.js"></script>
   <script src="storage-controller.js"></script>

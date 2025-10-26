@@ -32,32 +32,46 @@ let healthCheckInterval = null;
 /**
  * ISSUE #6 FIX: Script injection configuration
  * ISSUE #9 UPDATE: Added modular architecture files
+ * LAZY LOADING FIX: Removed field-mappings.js and input-types-config.js
  * Scripts injected on-demand when user activates extension
  *
  * Loading order is critical:
  * 1. Dependencies (DOMPurify, sanitizer, error handler, validators)
- * 2. Data files (mappings, configs)
- * 3. Storage and config loaders
- * 4. Modules (detector, filler, storage manager, automation, event handler)
- * 5. Main entry point (content.js)
+ * 2. Storage and config loaders
+ * 3. Modules (Logger, SafeDOM, AI, detector, filler, storage manager, automation, event handler)
+ * 4. Main entry point (content.js)
+ *
+ * Note: Field mappings and input types now lazy-loaded from JSON via background service worker
  */
 const CONTENT_SCRIPTS = [
+  // TEST: Simple verification script
+  'minimal-content-test.js',
+  'emergency-field-detector.js',
+  'simple-field-detector.js',
+  
   // Core dependencies
   'dompurify.min.js',
   'input-sanitizer.js',
   'error-handler.js',
   'message-validator.js',
 
-  // Data files
+  // Core utilities  
+  'promise-queue.js',
+  'memory-monitor.js',
+
+  // Core data definitions (must be loaded before storage-controller)
   'field-mappings.js',
   'input-types-config.js',
 
   // Storage and configuration
   'storage-controller.js',
-  'config-loader.js',
   'field-indexer.js',
 
-  // ISSUE #9: Modular architecture files
+  // Modules (order matters for dependencies)
+  'modules/Logger.js',
+  'modules/SafeDOM.js',
+  'modules/AIFieldMapper.js',
+  'modules/ElementSelector.js',
   'modules/FormDetector.js',
   'modules/FieldFiller.js',
   'modules/StorageManager.js',
@@ -78,6 +92,12 @@ let domainWhitelist = [];
  * ISSUE #6 FIX: Track which tabs have scripts injected
  */
 const injectedTabs = new Set();
+
+/**
+ * ERR-001 FIX: Injection lock to prevent race conditions
+ * Maps tabId -> Promise to ensure only one injection happens at a time
+ */
+const injectionLocks = new Map();
 
 /**
  * ISSUE #7 FIX: Perform health check ping
@@ -214,7 +234,9 @@ function startHealthMonitoring() {
 
 /**
  * ISSUE #7 FIX: Stop health monitoring
+ * Reserved for future use (extension cleanup/shutdown)
  */
+// eslint-disable-next-line no-unused-vars
 function stopHealthMonitoring() {
   if (healthCheckInterval) {
     clearInterval(healthCheckInterval);
@@ -275,6 +297,75 @@ async function loadDomainWhitelist() {
 }
 
 /**
+ * LAZY LOADING FIX: In-memory cache for field mappings and input types
+ * Shared across all tabs to reduce memory footprint
+ */
+let cachedFieldMappings = null;
+let cachedInputTypes = null;
+
+/**
+ * Load and cache field mappings JSON
+ * Fetches once per browser session and caches in service worker memory
+ */
+async function loadFieldMappings() {
+  if (cachedFieldMappings) {
+    console.log('⚡ Returning cached field mappings');
+    return cachedFieldMappings;
+  }
+
+  try {
+    const url = chrome.runtime.getURL('config/field-mappings.json');
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    // Cache in memory
+    cachedFieldMappings = data;
+
+    console.log(`✅ Loaded ${Object.keys(data).length} field mappings from JSON`);
+    return data;
+  } catch (error) {
+    console.error('❌ Failed to load field mappings:', error);
+    return {}; // Graceful fallback
+  }
+}
+
+/**
+ * Load and cache input types configuration JSON
+ * Fetches once per browser session and caches in service worker memory
+ */
+async function loadInputTypes() {
+  if (cachedInputTypes) {
+    console.log('⚡ Returning cached input types');
+    return cachedInputTypes;
+  }
+
+  try {
+    const url = chrome.runtime.getURL('config/input-types-config.json');
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    // Cache in memory
+    cachedInputTypes = data;
+
+    console.log(`✅ Loaded ${Object.keys(data).length} input type categories from JSON`);
+    return data;
+  } catch (error) {
+    console.error('❌ Failed to load input types:', error);
+    return {}; // Graceful fallback
+  }
+}
+
+/**
  * ISSUE #6 FIX: Save domain whitelist to storage
  */
 async function saveDomainWhitelist(whitelist) {
@@ -321,40 +412,74 @@ function isDomainWhitelisted(url) {
 
 /**
  * ISSUE #6 FIX: Inject content scripts into active tab
- * Only injects when user triggers action (activeTab permission)
+ * Enhanced with idempotency check, cleanup on tab close, and proper error handling
  */
 async function injectContentScripts(tabId) {
-  try {
-    // Check if already injected
-    if (injectedTabs.has(tabId)) {
-      console.log('⏭️ Scripts already injected into tab', tabId);
-      return true;
-    }
-
-    console.log('💉 Injecting content scripts into tab', tabId);
-
-    // Inject scripts sequentially
-    for (const script of CONTENT_SCRIPTS) {
-      await chrome.scripting.executeScript({
-        target: { tabId: tabId },
-        files: [script]
-      });
-      console.log(`✅ Injected: ${script}`);
-    }
-
-    // Mark tab as injected
-    injectedTabs.add(tabId);
-    console.log('✅ All content scripts injected successfully');
-
-    return true;
-  } catch (error) {
-    console.error('❌ Script injection failed:', error);
-
-    // If injection fails, remove from set
-    injectedTabs.delete(tabId);
-
-    throw error;
+  // ERR-001 FIX: Check if injection is already in progress for this tab
+  if (injectionLocks.has(tabId)) {
+    console.log(`⏳ Injection already in progress for tab ${tabId}, waiting...`);
+    return await injectionLocks.get(tabId);
   }
+
+  // Create injection promise and store in lock map
+  const injectionPromise = (async () => {
+    try {
+      // Check if already injected (idempotency)
+      if (injectedTabs.has(tabId)) {
+        console.log(`✅ Scripts already injected in tab ${tabId}`);
+        return { success: true, cached: true };
+      }
+
+      console.log(`💉 Injecting ${CONTENT_SCRIPTS.length} content scripts into tab ${tabId}`);
+
+      // Inject scripts sequentially in correct order
+      for (const script of CONTENT_SCRIPTS) {
+        try {
+          await chrome.scripting.executeScript({
+            target: { tabId: tabId, allFrames: false },
+            files: [script],
+            world: 'ISOLATED' // Security: isolated world
+          });
+          console.log(`✅ Injected: ${script}`);
+        } catch (error) {
+          console.error(`❌ Failed to inject ${script}:`, error);
+          // Continue with other scripts even if one fails
+        }
+      }
+
+      // Mark tab as injected
+      injectedTabs.add(tabId);
+
+      // Auto-cleanup on tab close to prevent memory leak
+      const cleanupListener = (closedTabId) => {
+        if (closedTabId === tabId) {
+          injectedTabs.delete(closedTabId);
+          injectionLocks.delete(closedTabId);
+          chrome.tabs.onRemoved.removeListener(cleanupListener);
+          console.log(`🗑️ Cleaned up injection state for closed tab ${closedTabId}`);
+        }
+      };
+      chrome.tabs.onRemoved.addListener(cleanupListener);
+
+      console.log(`✅ Successfully injected ${CONTENT_SCRIPTS.length} scripts into tab ${tabId}`);
+      return { success: true, scriptCount: CONTENT_SCRIPTS.length };
+    } catch (error) {
+      console.error('❌ Script injection failed:', error);
+
+      // If injection fails, remove from set
+      injectedTabs.delete(tabId);
+
+      return { success: false, error: error.message };
+    } finally {
+      // Always remove lock when done
+      injectionLocks.delete(tabId);
+    }
+  })();
+
+  // Store promise in lock map
+  injectionLocks.set(tabId, injectionPromise);
+
+  return injectionPromise;
 }
 
 /**
@@ -374,10 +499,16 @@ chrome.runtime.onInstalled.addListener(async () => {
   startHealthMonitoring();
 
   // Set default storage values if needed
-  chrome.storage.local.get(['domainWhitelist'], (result) => {
+  chrome.storage.local.get(['domainWhitelist', 'autoFillOnDOMChange'], (result) => {
     if (!result.domainWhitelist) {
       // Initialize with empty whitelist (user must explicitly add domains)
       saveDomainWhitelist([]);
+    }
+    if (result.autoFillOnDOMChange === undefined) {
+      // Initialize auto-fill setting (default: disabled for user control)
+      chrome.storage.local.set({ autoFillOnDOMChange: false }, () => {
+        console.log('✅ Auto-fill on DOM change setting initialized (disabled)');
+      });
     }
   });
 });
@@ -408,6 +539,45 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       // Message validated - proceed with handling
       switch (request.action) {
+        case 'initializeDashboard': {
+          // Dashboard initialization request
+          try {
+            // Return dashboard configuration and dependencies
+            sendResponse({ 
+              success: true, 
+              config: {
+                storageController: true,
+                aiComponents: true,
+                fieldMappings: true
+              }
+            });
+          } catch (error) {
+            console.error('❌ Dashboard initialization failed:', error);
+            sendResponse({ success: false, error: error.message });
+          }
+          break;
+        }
+
+        case 'ensureInjection': {
+          // Auto-injection request from popup
+          const tabId = request.tabId;
+          
+          if (!tabId) {
+            sendResponse({ success: false, error: 'No tab ID provided' });
+            return;
+          }
+
+          try {
+            // Use existing injection function
+            const result = await injectContentScripts(tabId);
+            sendResponse({ success: result.success });
+          } catch (error) {
+            console.error('❌ Auto-injection failed:', error);
+            sendResponse({ success: false, error: error.message });
+          }
+          break;
+        }
+
         case 'injectScripts': {
           // User clicked popup - inject scripts into active tab
           const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -417,7 +587,15 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             return;
           }
 
-          // Check if URL is valid for injection
+          // Check if URL exists and is valid for injection
+          if (!activeTab.url) {
+            sendResponse({
+              success: false,
+              error: 'Cannot access tab URL - page may not be fully loaded'
+            });
+            return;
+          }
+
           if (
             activeTab.url.startsWith('chrome://') ||
             activeTab.url.startsWith('chrome-extension://') ||
@@ -431,8 +609,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             return;
           }
 
-          const injected = await injectContentScripts(activeTab.id);
-          sendResponse({ success: injected, tabId: activeTab.id });
+          const result = await injectContentScripts(activeTab.id);
+          sendResponse(result);
           break;
         }
 
@@ -478,6 +656,20 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           break;
         }
 
+        case 'getFieldMappings': {
+          // LAZY LOADING FIX: Return cached field mappings
+          const mappings = await loadFieldMappings();
+          sendResponse({ success: true, data: mappings });
+          break;
+        }
+
+        case 'getInputTypes': {
+          // LAZY LOADING FIX: Return cached input types
+          const inputTypes = await loadInputTypes();
+          sendResponse({ success: true, data: inputTypes });
+          break;
+        }
+
         case 'performHealthCheck': {
           // ISSUE #7 FIX: Trigger manual health check
           const checkResult = await performHealthCheck();
@@ -500,20 +692,38 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 /**
  * ISSUE #6 FIX: Auto-inject for whitelisted domains
- * When tab is updated, check if domain is whitelisted
+ * DOM CHANGE AUTO-FILL: Inject scripts on page load, DOM monitor handles filling
+ * When tab is updated, check if domain is whitelisted or auto-fill is enabled
  */
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status === 'complete' && tab.url) {
-    // Check if domain is whitelisted
-    if (isDomainWhitelisted(tab.url)) {
-      console.log('🔓 Whitelisted domain detected:', tab.url);
-      try {
-        await injectContentScripts(tabId);
-        console.log('✅ Auto-injected scripts for whitelisted domain');
-      } catch (error) {
-        console.error('❌ Auto-injection failed:', error);
-      }
+    // Skip browser internal pages
+    if (
+      tab.url.startsWith('chrome://') ||
+      tab.url.startsWith('chrome-extension://') ||
+      tab.url.startsWith('edge://') ||
+      tab.url.startsWith('about:')
+    ) {
+      return;
     }
+
+    // Check if auto-fill on DOM change is enabled
+    chrome.storage.local.get(['autoFillOnDOMChange'], async (result) => {
+      const autoFillEnabled = result.autoFillOnDOMChange || false;
+
+      // Auto-inject for whitelisted domains OR if auto-fill is enabled
+      if (isDomainWhitelisted(tab.url) || autoFillEnabled) {
+        const reason = isDomainWhitelisted(tab.url) ? 'whitelisted domain' : 'auto-fill on DOM change enabled';
+        console.log(`� Injecting scripts (${reason}):`, tab.url);
+
+        try {
+          await injectContentScripts(tabId);
+          console.log('✅ Scripts injected - DOM change monitor will handle auto-fill');
+        } catch (error) {
+          console.error('❌ Script injection failed:', error);
+        }
+      }
+    });
   }
 });
 

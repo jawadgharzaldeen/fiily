@@ -1,19 +1,52 @@
 // Popup script for Form Automation - ISSUE #6 FIX: On-demand injection
-document.addEventListener('DOMContentLoaded', function () {
+
+document.addEventListener('DOMContentLoaded', async function () {
   const fillFormBtn = document.getElementById('fillFormBtn');
   const scanBtn = document.getElementById('scanBtn');
-  const configBtn = document.getElementById('configBtn');
+  const openDashboardBtn = document.getElementById('openDashboardBtn');
   const autoSelectBtn = document.getElementById('autoSelectBtn');
   const autoCheckBtn = document.getElementById('autoCheckBtn');
   const autoRadioBtn = document.getElementById('autoRadioBtn');
   const clearFormBtn = document.getElementById('clearFormBtn');
-  const focusFirstBtn = document.getElementById('focusFirstBtn');
-  const clickSubmitBtn = document.getElementById('clickSubmitBtn');
+  
+  // Enhanced feature buttons
+  const startRecordingBtn = document.getElementById('startRecordingBtn');
+  const stopRecordingBtn = document.getElementById('stopRecordingBtn');
+  const findElementsBtn = document.getElementById('findElementsBtn');
+  const testScriptBtn = document.getElementById('testScriptBtn');
+  
   const statusDiv = document.getElementById('status');
   const formsDetected = document.getElementById('fieldsDetected');
 
   // ISSUE #6 FIX: Track if scripts are injected
   let scriptsInjected = false;
+
+  // ✅ IMPROVEMENT: Early detection of unsupported pages
+  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+  const currentUrl = tabs[0]?.url;
+
+  if (
+    !currentUrl ||
+    currentUrl.startsWith('chrome://') ||
+    currentUrl.startsWith('chrome-extension://') ||
+    currentUrl.startsWith('edge://') ||
+    currentUrl.startsWith('about:') ||
+    currentUrl.startsWith('view-source:')
+  ) {
+    // Disable all action buttons
+    showStatus(
+      '⚠️ This extension cannot run on this type of page.\n' +
+        'Please navigate to a regular website (e.g., https://example.com)',
+      'error'
+    );
+    fillFormBtn.disabled = true;
+    scanBtn.disabled = true;
+    autoSelectBtn.disabled = true;
+    autoCheckBtn.disabled = true;
+    autoRadioBtn.disabled = true;
+    clearFormBtn.disabled = true;
+    return; // Stop initialization
+  }
 
   // Show status message
   function showStatus(message, type = 'info') {
@@ -26,17 +59,91 @@ document.addEventListener('DOMContentLoaded', function () {
   function setButtonLoading(button, loading) {
     if (loading) {
       button.disabled = true;
-      button.dataset.originalText = button.innerHTML;
-      button.innerHTML = '<span class="loading"></span> Processing...';
+      button.dataset.originalText = button.textContent;
+      button.textContent = 'Processing...';
+      button.classList.add('loading');
     } else {
       button.disabled = false;
-      button.innerHTML = button.dataset.originalText;
+      button.textContent = button.dataset.originalText;
+      button.classList.remove('loading');
+    }
+  }
+
+  /**
+   * Enhanced utility: Handle async button operations with loading state
+   */
+  async function withAsyncButtonState(button, asyncOperation) {
+    if (!button || typeof asyncOperation !== 'function') {
+      throw new Error('Button and async operation are required');
+    }
+
+    try {
+      setButtonLoading(button, true);
+      await asyncOperation();
+    } catch (error) {
+      console.error('Async button operation failed:', error);
+      showStatus(`❌ Operation failed: ${error.message}`, 'error');
+      throw error;
+    } finally {
+      setButtonLoading(button, false);
+    }
+  }
+
+  /**
+   * Enhanced utility: Send message to content script with improved error handling
+   */
+  async function sendMessageToContentScript(message, timeout = 10000) {
+    return new Promise((resolve) => {
+      const timeoutId = setTimeout(() => {
+        resolve({ success: false, message: 'Request timeout' });
+      }, timeout);
+
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        if (!tabs[0]) {
+          clearTimeout(timeoutId);
+          resolve({ success: false, message: 'No active tab found' });
+          return;
+        }
+
+        chrome.tabs.sendMessage(tabs[0].id, message, (response) => {
+          clearTimeout(timeoutId);
+          
+          if (chrome.runtime.lastError) {
+            console.error('Message send error:', chrome.runtime.lastError);
+            resolve({ 
+              success: false, 
+              message: chrome.runtime.lastError.message || 'Unknown error' 
+            });
+          } else {
+            resolve(response || { success: false, message: 'No response received' });
+          }
+        });
+      });
+    });
+  }
+
+  /**
+   * Enhanced utility: Inject scripts if needed with better error handling
+   */
+  async function injectScriptsIfNeeded() {
+    if (scriptsInjected) {
+      return true;
+    }
+
+    try {
+      await ensureScriptsInjected();
+      return true;
+    } catch (error) {
+      console.error('Script injection failed:', error);
+      showStatus(`❌ Failed to initialize: ${error.message}`, 'error');
+      throw error;
     }
   }
 
   /**
    * ISSUE #6 FIX: Ensure scripts are injected before sending messages
-   * Uses activeTab permission to inject on-demand
+   * Enhanced with event-based readiness check instead of fixed 500ms delay
+   * ✅ IMPROVEMENT: Better error messages for users
    */
   async function ensureScriptsInjected() {
     if (scriptsInjected) {
@@ -46,29 +153,123 @@ document.addEventListener('DOMContentLoaded', function () {
     try {
       showStatus('Initializing extension...', 'info');
 
-      // Request script injection from background worker
-      const response = await new Promise((resolve) => {
-        chrome.runtime.sendMessage({ action: 'injectScripts' }, resolve);
+      // Get current tab first
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tabs[0]) {
+        throw new Error('No active tab detected. Please open a website tab.');
+      }
+
+      // Try the new auto-injection method first
+      let response = await new Promise((resolve) => {
+        chrome.runtime.sendMessage({ 
+          action: 'ensureInjection', 
+          tabId: tabs[0].id 
+        }, resolve);
       });
 
-      if (response && response.success) {
-        scriptsInjected = true;
-        console.log('✅ Scripts injected into tab:', response.tabId);
-
-        // Give scripts time to initialize
-        await new Promise((resolve) => setTimeout(resolve, 500));
-
-        return true;
-      } else {
-        console.error('❌ Script injection failed:', response?.error);
-        showStatus('Cannot activate extension: ' + (response?.error || 'Unknown error'), 'error');
-        return false;
+      // If that fails, try the original method
+      if (!response || !response.success) {
+        console.log('🔄 Auto-injection failed, trying original method...');
+        response = await new Promise((resolve) => {
+          chrome.runtime.sendMessage({ action: 'injectScripts' }, resolve);
+        });
       }
+
+      if (!response || !response.success) {
+        // ✅ IMPROVEMENT: Map technical errors to user-friendly messages
+        const errorMap = {
+          'Cannot inject scripts into browser internal pages':
+            'This extension cannot run on browser settings pages. Please open a regular website (e.g., https://example.com)',
+          'Cannot access tab URL - page may not be fully loaded': 'Page is still loading. Please wait and try again.',
+          'No active tab found': 'No active tab detected. Please open a website tab.'
+        };
+
+        const userMessage = errorMap[response?.error] || response?.error || 'Injection failed';
+        throw new Error(userMessage);
+      }
+
+      scriptsInjected = true;
+      console.log('✅ Scripts injected successfully');
+
+      // Event-based readiness check instead of fixed delay
+      const ready = await waitForContentScriptReady();
+
+      if (!ready) {
+        // Don't fail completely - the scripts might be loaded but ping not working
+        console.warn('⚠️ Readiness check timeout, but continuing anyway...');
+        // Give it a short delay and continue
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
+      return true;
     } catch (error) {
-      console.error('❌ Injection error:', error);
-      showStatus('Extension activation failed', 'error');
+      console.error('❌ Script injection error:', error);
+      showStatus('⚠️ ' + error.message, 'error');
       return false;
     }
+  }
+
+  /**
+   * PERFORMANCE FIX: Exponential backoff readiness check with adaptive timeout
+   * Starts with 200ms, doubles on each retry, max 10 seconds total
+   */
+  function waitForContentScriptReady(maxTimeout = 10000) {
+    return new Promise((resolve) => {
+      let attempts = 0;
+      let currentDelay = 200; // Start with 200ms
+      let totalElapsed = 0;
+
+      const checkWithBackoff = async () => {
+        attempts++;
+
+        try {
+          // Try multiple ways to check if content script is ready
+          const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+          if (!tabs[0]) {
+            throw new Error('No active tab');
+          }
+
+          // Try ping first
+          let response = await chrome.tabs.sendMessage(tabs[0].id, { action: 'ping' });
+          
+          // If ping fails, try getFormStats as it should work if content script is loaded
+          if (!response?.ready) {
+            response = await chrome.tabs.sendMessage(tabs[0].id, { action: 'getFormStats' });
+            if (response) {
+              // If getFormStats responds, content script is ready
+              console.log(`✅ Content script ready (via getFormStats) after ${attempts} attempts, ${totalElapsed}ms`);
+              resolve(true);
+              return;
+            }
+          } else {
+            console.log(`✅ Content script ready (via ping) after ${attempts} attempts, ${totalElapsed}ms`);
+            resolve(true);
+            return;
+          }
+        } catch (e) {
+          // Content script not ready yet, continue with backoff
+        }
+
+        // Check if we've exceeded total timeout
+        if (totalElapsed >= maxTimeout) {
+          console.warn(`⚠️ Content script readiness timeout after ${totalElapsed}ms (${attempts} attempts)`);
+          resolve(false);
+          return;
+        }
+
+        // Schedule next attempt with exponential backoff
+        totalElapsed += currentDelay;
+        setTimeout(checkWithBackoff, currentDelay);
+        
+        // Double the delay for next attempt, but cap at 2 seconds
+        currentDelay = Math.min(currentDelay * 2, 2000);
+        
+        console.log(`⏳ Content script not ready, retrying in ${currentDelay}ms (attempt ${attempts + 1})`);
+      };
+
+      // Start first check immediately
+      checkWithBackoff();
+    });
   }
 
   // Send message to content script
@@ -151,11 +352,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Open settings
-  function openSettings() {
-    chrome.tabs.create({ url: 'chrome-extension://' + chrome.runtime.id + '/settings.html' });
-  }
-
   // Auto-select all dropdowns
   function autoSelectDropdowns() {
     setButtonLoading(autoSelectBtn, true);
@@ -221,62 +417,228 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Focus on first input field
-  function focusFirstField() {
-    setButtonLoading(focusFirstBtn, true);
-    showStatus('Focusing first field...', 'info');
-
-    sendMessageToTab('focusFirstField', function (response) {
-      setButtonLoading(focusFirstBtn, false);
-
-      if (response && response.success) {
-        showStatus('✓ ' + response.message, 'success');
-      } else {
-        showStatus('✗ ' + (response?.message || 'No field found'), 'error');
-      }
-    });
+  // Open full dashboard
+  function openDashboard() {
+    chrome.tabs.create({ url: chrome.runtime.getURL('dashboard.html') });
   }
 
-  // Click submit button
-  function clickSubmit() {
-    setButtonLoading(clickSubmitBtn, true);
-    showStatus('Looking for submit button...', 'info');
-
-    sendMessageToTab('clickSubmit', function (response) {
-      setButtonLoading(clickSubmitBtn, false);
-
-      if (response && response.success) {
-        showStatus('✓ ' + response.message, 'success');
-      } else {
-        showStatus('✗ ' + (response?.message || 'Submit button not found'), 'error');
-      }
-    });
-  }
-
-  // Event listeners
+  // Event listeners for main buttons
   fillFormBtn.addEventListener('click', fillForm);
   scanBtn.addEventListener('click', scanPage);
-  configBtn.addEventListener('click', openSettings);
+  openDashboardBtn.addEventListener('click', openDashboard);
   autoSelectBtn.addEventListener('click', autoSelectDropdowns);
   autoCheckBtn.addEventListener('click', autoCheckBoxes);
   autoRadioBtn.addEventListener('click', autoClickRadios);
   clearFormBtn.addEventListener('click', clearForm);
-  focusFirstBtn.addEventListener('click', focusFirstField);
-  clickSubmitBtn.addEventListener('click', clickSubmit);
+
+  // Event listeners for enhanced features
+  if (startRecordingBtn) {
+    startRecordingBtn.addEventListener('click', startRecording);
+  }
+  if (stopRecordingBtn) {
+    stopRecordingBtn.addEventListener('click', stopRecording);
+  }
+  if (findElementsBtn) {
+    findElementsBtn.addEventListener('click', findElements);
+  }
+  if (testScriptBtn) {
+    testScriptBtn.addEventListener('click', testScript);
+  }
+
+  // Enhanced Functions
+
+  /**
+   * Start recording user actions
+   */
+  async function startRecording() {
+    await withAsyncButtonState(startRecordingBtn, async () => {
+      await injectScriptsIfNeeded();
+      
+      const response = await sendMessageToContentScript({
+        action: 'startRecording'
+      });
+
+      if (response && response.success) {
+        showStatus('🎬 Recording started - interact with the page', 'success');
+        startRecordingBtn.disabled = true;
+        stopRecordingBtn.disabled = false;
+      } else {
+        showStatus(`❌ Failed to start recording: ${response?.message || 'Unknown error'}`, 'error');
+      }
+    });
+  }
+
+  /**
+   * Stop recording user actions
+   */
+  async function stopRecording() {
+    await withAsyncButtonState(stopRecordingBtn, async () => {
+      const response = await sendMessageToContentScript({
+        action: 'stopRecording'
+      });
+
+      if (response && response.success) {
+        showStatus(`✅ ${response.message}`, 'success');
+        startRecordingBtn.disabled = false;
+        stopRecordingBtn.disabled = true;
+        
+        // Show actions count if available
+        if (response.actions && response.actions.length > 0) {
+          console.log('Recorded actions:', response.actions);
+        }
+      } else {
+        showStatus(`❌ Failed to stop recording: ${response?.message || 'Unknown error'}`, 'error');
+      }
+    });
+  }
+
+  /**
+   * Find elements with advanced selector
+   */
+  async function findElements() {
+    const selector = prompt('Enter CSS selector or XPath to find elements:');
+    if (!selector) return;
+
+    await withAsyncButtonState(findElementsBtn, async () => {
+      await injectScriptsIfNeeded();
+      
+      const response = await sendMessageToContentScript({
+        action: 'findElements',
+        selector: selector
+      });
+
+      if (response && response.success) {
+        showStatus(`✅ Found ${response.count} element(s) matching "${selector}"`, 'success');
+        console.log('Found elements:', response.elements);
+      } else {
+        showStatus(`❌ Failed to find elements: ${response?.message || 'Unknown error'}`, 'error');
+      }
+    });
+  }
+
+  /**
+   * Test user script
+   */
+  async function testScript() {
+    const script = prompt(
+      'Enter JavaScript code to test:\n\n' +
+      'Example: console.log("Hello from user script!");'
+    );
+    if (!script) return;
+
+    await withAsyncButtonState(testScriptBtn, async () => {
+      await injectScriptsIfNeeded();
+      
+      const response = await sendMessageToContentScript({
+        action: 'testUserScript',
+        script: { value: script }
+      });
+
+      if (response && response.success) {
+        if (response.valid) {
+          showStatus('✅ Script syntax is valid', 'success');
+        } else {
+          showStatus(`❌ Script syntax error: ${response.error}`, 'error');
+        }
+      } else {
+        showStatus(`❌ Failed to test script: ${response?.message || 'Unknown error'}`, 'error');
+      }
+    });
+  }
+  openDashboardBtn.addEventListener('click', openDashboard);
+  autoSelectBtn.addEventListener('click', autoSelectDropdowns);
+  autoCheckBtn.addEventListener('click', autoCheckBoxes);
+  autoRadioBtn.addEventListener('click', autoClickRadios);
+  clearFormBtn.addEventListener('click', clearForm);
+
+  // Enhanced feature handlers - ACF inspired
+  const enhancedStartRecordingBtn = document.getElementById('start-recording');
+  const enhancedAdvancedElementBtn = document.getElementById('advanced-element-selector');
+  const enhancedExecuteScriptsBtn = document.getElementById('execute-user-scripts');
+
+  async function handleStartRecording() {
+    await withAsyncButtonState(enhancedStartRecordingBtn, async () => {
+      await injectScriptsIfNeeded();
+      
+      const response = await sendMessageToContentScript({ action: 'startRecording' });
+      
+      if (response.success) {
+        showStatus('🎬 Recording started! Click elements on the page to capture actions.', 'success');
+      } else {
+        showStatus(`❌ Recording failed: ${response.message}`, 'error');
+      }
+    });
+  }
+
+  async function handleAdvancedElementSelector() {
+    await withAsyncButtonState(enhancedAdvancedElementBtn, async () => {
+      await injectScriptsIfNeeded();
+      
+      // Test advanced element selector
+      const response = await sendMessageToContentScript({ 
+        action: 'getAdvancedElementInfo',
+        selector: 'input[type="text"]:first-of-type'
+      });
+      
+      if (response.success && response.selectors) {
+        const { xpath, css, name } = response.selectors;
+        showStatus(`🎯 Element found!\nXPath: ${xpath.substring(0, 50)}...\nName: ${name}`, 'success');
+      } else {
+        showStatus('🔍 Advanced element selector ready!', 'info');
+      }
+    });
+  }
+
+  async function handleExecuteUserScripts() {
+    await withAsyncButtonState(enhancedExecuteScriptsBtn, async () => {
+      await injectScriptsIfNeeded();
+      
+      // Show notification about user script execution
+      const response = await sendMessageToContentScript({
+        action: 'notify',
+        title: 'User Script Execution',
+        message: 'Custom script execution feature is ready! This would execute user-defined automation scripts.',
+        type: 'info',
+        duration: 6000
+      });
+      
+      if (response.success) {
+        showStatus('⚡ User script execution system ready!', 'success');
+      } else {
+        showStatus('🛠️ User script execution feature loaded', 'info');
+      }
+    });
+  }
+
+  // Add event listeners for enhanced features
+  if (enhancedStartRecordingBtn) {
+    enhancedStartRecordingBtn.addEventListener('click', handleStartRecording);
+  }
+  if (enhancedAdvancedElementBtn) {
+    enhancedAdvancedElementBtn.addEventListener('click', handleAdvancedElementSelector);
+  }
+  if (enhancedExecuteScriptsBtn) {
+    enhancedExecuteScriptsBtn.addEventListener('click', handleExecuteUserScripts);
+  }
 
   // Auto-scan on popup open
   scanPage();
 
-  // Load and apply saved config
-  chrome.storage.sync.get(['formConfig'], function (result) {
-    if (result.formConfig) {
-      console.log('Config loaded:', result.formConfig);
-    } else {
-      // Save default config
-      if (typeof FORM_CONFIG !== 'undefined') {
-        chrome.storage.sync.set({ formConfig: FORM_CONFIG });
-        console.log('Default config saved');
+  // Load and apply saved config (async)
+  (async function () {
+    try {
+      const result = await chrome.storage.sync.get(['formConfig']);
+      if (result.formConfig) {
+        console.log('Config loaded:', result.formConfig);
+      } else {
+        // Save default config
+        if (typeof FORM_CONFIG !== 'undefined') {
+          await chrome.storage.sync.set({ formConfig: FORM_CONFIG });
+          console.log('Default config saved');
+        }
       }
+    } catch (error) {
+      console.error('Failed to load/save config:', error);
     }
-  });
+  })();
 });

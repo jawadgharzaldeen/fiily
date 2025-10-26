@@ -1,7 +1,5 @@
 # Universal Form Auto-Filler – Copilot Guide# Universal Form Auto-Filler – Copilot Guide
 
-
-
 ## Architecture Overview## Architecture Overview
 
 - Manifest v3 app (`manifest.json`) wires a single background worker, popup, options UI, and a stack of content scripts injected on every page.- Manifest v3 app (`manifest.json`) wires a single background worker, popup, options UI, and a stack of content scripts injected on every page.
@@ -12,15 +10,11 @@
 
 - `storage-controller.js` creates a global `storageController` that abstracts Chrome storage reads/writes and provides 30+ helpers for both field mappings and input type configs.- `storage-controller.js` creates a global `storageController` that abstracts Chrome storage reads/writes and provides 30+ helpers for both field mappings and input type configs.
 
-
-
 ## Data & Config Flow## Data & Config Flow
 
 - Default data lives in `field-mappings.js` (200+ selectors) and `input-types-config.js` (34 input categories); never mutate these files directly for user data—use `storageController` APIs so changes persist in `chrome.storage.local`.- Default data lives in `field-mappings.js` (200+ selectors) and `input-types-config.js` (34 input categories); never mutate these files directly for user data—use `storageController` APIs so changes persist in `chrome.storage.local`.
 
 - Big payloads are stored under `fieldMappingsData` and `inputTypesConfig` keys in **local** storage (sync limits were exceeded previously); keep using the controller instead of direct `chrome.storage.*` calls unless you are touching the legacy `formConfig` options flow.- Big payloads are stored under `fieldMappingsData` and `inputTypesConfig` keys in **local** storage (sync limits were exceeded previously); keep using the controller instead of direct `chrome.storage.*` calls unless you are touching the legacy `formConfig` options flow.
-
-
 
 ## UI Surfaces & Messaging## UI Surfaces & Messaging
 
@@ -31,8 +25,6 @@
 - `storage-manager.html` + `storage-manager.js` expose an admin console for mappings/input types (search, edit, import/export, stats); rely on modal flows and expect `storageController` methods to resolve promises.- `storage-manager.html` + `storage-manager.js` expose an admin console for mappings/input types (search, edit, import/export, stats); rely on modal flows and expect `storageController` methods to resolve promises.
 
 - `unified-options.js` mirrors many form fields to mapping keys by DOM id (for example, an element with `id="firstName"` maps to `mappings.firstName.data`); keep IDs in sync when introducing new fields.- `unified-options.js` mirrors many form fields to mapping keys by DOM id (for example, an element with `id="firstName"` maps to `mappings.firstName.data`); keep IDs in sync when introducing new fields.
-
-
 
 ## Automation Patterns## Automation Patterns
 
@@ -77,4 +69,3 @@
 - `docs/STORAGE-CONTROLLER-INTEGRATION.md` describes every storage helper; consult it before extending the API.
 - `docs/DYNAMIC-CITY-LOADING.md` explains the city data workflow and how `cityIndex` is intended to operate.
 - `USA-LOCATIONS-QUICK-START.md` and `LOCATION-FEATURES-REMOVED.md` document recent changes to the location stack—review them prior to reintroducing location features.
- 

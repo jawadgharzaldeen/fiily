@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Form Auto-Filler Pro - Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-content">
+        <div class="logo">
+          <span class="logo-icon">🎯</span>
+          <h1>Form Auto-Filler Pro</h1>
+        </div>
+        <div class="header-actions">
+          <div class="search-container">
+            <input type="text" id="globalSearch" placeholder="Search everything..." class="search-input" />
+            <span class="search-icon">🔍</span>
+          </div>
+          <button id="themeToggle" class="icon-btn" title="Toggle theme">🌙</button>
+          <button id="notificationsBtn" class="icon-btn" title="Notifications">
+            🔔
+            <span class="badge" id="notificationCount">3</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="app-container">
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar">
+        <nav class="nav-menu">
+          <button class="nav-item active" data-page="dashboard">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">Dashboard</span>
+          </button>
+          <button class="nav-item" data-page="fields">
+            <span class="nav-icon">📝</span>
+            <span class="nav-label">Field Manager</span>
+            <span class="nav-count">247</span>
+          </button>
+          <button class="nav-item" data-page="ai-analyzer">
+            <span class="nav-icon">🤖</span>
+            <span class="nav-label">AI Analyzer</span>
+          </button>
+          <button class="nav-item" data-page="patterns">
+            <span class="nav-icon">🎨</span>
+            <span class="nav-label">Patterns</span>
+            <span class="nav-count">13</span>
+          </button>
+          <button class="nav-item" data-page="data-manager">
+            <span class="nav-icon">💾</span>
+            <span class="nav-label">Data Manager</span>
+          </button>
+          <button class="nav-item" data-page="settings">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">Settings</span>
+          </button>
+          <button class="nav-item" data-page="statistics">
+            <span class="nav-icon">📈</span>
+            <span class="nav-label">Statistics</span>
+          </button>
+          <button class="nav-item" data-page="health">
+            <span class="nav-icon">🏥</span>
+            <span class="nav-label">Health Monitor</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="quick-status">
+            <div class="status-item">
+              <span class="status-dot success"></span>
+              <span class="status-text">System OK</span>
+            </div>
+            <div class="status-item">
+              <span class="status-icon">💾</span>
+              <span class="status-text">82% Storage</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <!-- Dashboard Page -->
+        <div class="page active" id="page-dashboard">
+          <div class="page-header">
+            <h2>Dashboard</h2>
+            <p class="page-subtitle">Welcome back! Here's your system overview</p>
+          </div>
+
+          <!-- Quick Stats -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon purple">📝</div>
+              <div class="stat-content">
+                <div class="stat-value" id="stat-fields">247</div>
+                <div class="stat-label">Field Mappings</div>
+              </div>
+              <div class="stat-trend success">+12 this week</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon blue">🎨</div>
+              <div class="stat-content">
+                <div class="stat-value" id="stat-patterns">13</div>
+                <div class="stat-label">Patterns Detected</div>
+              </div>
+              <div class="stat-trend">Active</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon green">✓</div>
+              <div class="stat-content">
+                <div class="stat-value" id="stat-success">98.5%</div>
+                <div class="stat-label">Success Rate</div>
+              </div>
+              <div class="stat-trend success">+2.3%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon orange">🤖</div>
+              <div class="stat-content">
+                <div class="stat-value" id="stat-ai">AI Ready</div>
+                <div class="stat-label">OpenAI Status</div>
+              </div>
+              <div class="stat-trend">Connected</div>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="section">
+            <h3 class="section-title">Quick Actions</h3>
+            <div class="action-grid">
+              <button class="action-card" data-action="fill-form">
+                <div class="action-icon">🎯</div>
+                <div class="action-label">Fill Current Form</div>
+                <div class="action-desc">Auto-fill form on active tab</div>
+              </button>
+              <button class="action-card" data-action="analyze-element">
+                <div class="action-icon">🔍</div>
+                <div class="action-label">Analyze Element</div>
+                <div class="action-desc">AI-powered HTML analysis</div>
+              </button>
+              <button class="action-card" data-action="add-field">
+                <div class="action-icon">➕</div>
+                <div class="action-label">Add Field</div>
+                <div class="action-desc">Create new mapping</div>
+              </button>
+              <button class="action-card" data-action="import-data">
+                <div class="action-icon">📥</div>
+                <div class="action-label">Import Data</div>
+                <div class="action-desc">Load configuration</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="section">
+            <h3 class="section-title">Recent Activity</h3>
+            <div class="activity-list">
+              <div class="activity-item">
+                <div class="activity-icon">✏️</div>
+                <div class="activity-content">
+                  <div class="activity-text">Updated field <strong>firstName</strong></div>
+                  <div class="activity-time">2 minutes ago</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon">🤖</div>
+                <div class="activity-content">
+                  <div class="activity-text">AI analyzed <strong>email</strong> field</div>
+                  <div class="activity-time">15 minutes ago</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon">✓</div>
+                <div class="activity-content">
+                  <div class="activity-text">Form filled successfully on <strong>example.com</strong></div>
+                  <div class="activity-time">1 hour ago</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Field Manager Page -->
+        <div class="page" id="page-fields">
+          <div class="page-header">
+            <h2>Field Manager</h2>
+            <p class="page-subtitle">Manage field mappings and input type configurations</p>
+            <div class="page-actions">
+              <button class="btn-primary" id="addFieldBtn"><span>➕</span> Add Field Mapping</button>
+              <button class="btn-secondary" id="addInputTypeBtn"><span>➕</span> Add Input Type</button>
+            </div>
+          </div>
+
+          <!-- Filters & Search -->
+          <div class="filter-bar">
+            <input type="text" id="fieldSearch" placeholder="Search fields..." class="search-input" />
+            <select id="typeFilter" class="filter-select">
+              <option value="">All Types</option>
+              <option value="field">📝 Field Mappings</option>
+              <option value="checkbox">☑️ Checkboxes</option>
+              <option value="radio">🔘 Radio Buttons</option>
+              <option value="select">📋 Select Dropdowns</option>
+              <option value="date">📅 Date Inputs</option>
+              <option value="time">⏰ Time Inputs</option>
+              <option value="color">🎨 Color Inputs</option>
+              <option value="range">📊 Range Inputs</option>
+              <option value="file">📎 File Inputs</option>
+            </select>
+            <select id="patternFilter" class="filter-select">
+              <option value="">All Patterns</option>
+              <option value="country-codes">🌍 Country Codes</option>
+              <option value="months">📅 Months</option>
+              <option value="years">🗓️ Years</option>
+              <option value="card-types">💳 Card Types</option>
+              <option value="titles">👤 Titles</option>
+              <option value="gender">⚧ Gender</option>
+              <option value="account-type">🏢 Account Type</option>
+              <option value="contact-method">📞 Contact Method</option>
+              <option value="yes-no">✓ Yes/No</option>
+              <option value="newsletter">📧 Newsletter</option>
+              <option value="terms">📜 Terms</option>
+              <option value="privacy">🔒 Privacy</option>
+              <option value="remember-me">🔐 Remember Me</option>
+            </select>
+            <select id="categoryFilter" class="filter-select">
+              <option value="">All Categories</option>
+              <option value="personal">Personal Info</option>
+              <option value="contact">Contact</option>
+              <option value="address">Address</option>
+              <option value="payment">Payment</option>
+              <option value="security">Security</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <!-- Field List -->
+          <div class="field-list" id="fieldList">
+            <!-- Fields loaded dynamically -->
+          </div>
+        </div>
+
+        <!-- AI Analyzer Page -->
+        <div class="page" id="page-ai-analyzer">
+          <div class="page-header">
+            <h2>AI Analyzer</h2>
+            <p class="page-subtitle">Analyze HTML elements or extract data from text with AI</p>
+          </div>
+
+          <!-- AI Analyzer Tabs -->
+          <div class="ai-tabs">
+            <button class="ai-tab active" data-tab="field-extractor">
+              <span>🤖</span> AI Field Extractor
+            </button>
+            <button class="ai-tab" data-tab="text-extractor">
+              <span>✨</span> Text Extractor
+            </button>
+          </div>
+
+          <!-- AI Field Extractor Tab -->
+          <div class="ai-tab-content active" id="field-extractor">
+            <div class="field-extractor-layout">
+              <!-- Input Section -->
+              <div class="extractor-input-section">
+                <div class="section-header">
+                  <h3><span>📋</span> Paste HTML</h3>
+                  <div class="extractor-stats" id="extractorStats" style="display: none;">
+                    <span class="stat-badge"><span>📝</span> <span id="statFieldsFound">0</span> fields</span>
+                    <span class="stat-badge"><span>🎯</span> <span id="statDetected">0</span> detected</span>
+                    <span class="stat-badge"><span>🔗</span> <span id="statSelectors">0</span> selectors</span>
+                  </div>
+                </div>
+                <p class="help-text">
+                  Paste ANY HTML (even messy, no IDs/names needed). AI extracts ALL fields and generates every possible selector.
+                </p>
+                <textarea 
+                  id="aiHtmlInput" 
+                  placeholder="Paste your HTML here... (e.g., entire form div, even without proper IDs/names/classes)
+
+Examples:
+- <div><input placeholder='Email'><button>Submit</button></div>
+- <form>...(mixed inputs, selects, textareas)...</form>
+- Any messy HTML with form elements
+
+Works with:
+✓ Missing IDs/names/classes
+✓ Custom components
+✓ Framework bindings (v-model, ng-model)
+✓ Contenteditable divs
+✓ ARIA attributes only" 
+                  rows="15"></textarea>
+                <div class="extractor-actions">
+                  <button class="btn-primary" id="aiExtractFieldsBtn">
+                    <span>🔍</span> Extract Fields with AI
+                  </button>
+                  <button class="btn-secondary" id="aiClearHtmlBtn">
+                    <span>🗑️</span> Clear
+                  </button>
+                  <button class="btn-secondary" id="aiLoadExampleBtn">
+                    <span>📝</span> Load Example
+                  </button>
+                </div>
+              </div>
+
+              <!-- Results Section -->
+              <div class="extractor-results-section">
+                <div class="section-header">
+                  <h3><span>✨</span> Extracted Fields</h3>
+                  <div class="export-actions" id="aiExportActions" style="display: none;">
+                    <button class="btn-success btn-sm" id="aiAddAllFieldsBtn">
+                      <span>➕</span> Add All to Mappings
+                    </button>
+                    <button class="btn-secondary btn-sm" id="aiExportJsonBtn">
+                      <span>📦</span> Export JSON
+                    </button>
+                    <button class="btn-secondary btn-sm" id="aiCopySelectorsBtn">
+                      <span>📋</span> Copy Selectors
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ai-loading" id="aiExtractorLoading" style="display: none;">
+                  <div class="spinner"></div>
+                  <p>Analyzing HTML with AI...</p>
+                </div>
+
+                <div id="aiExtractedFields" class="extracted-fields-container">
+                  <div class="empty-state">
+                    <div class="empty-icon">🎯</div>
+                    <h4>No fields extracted yet</h4>
+                    <p>Paste HTML on the left and click "Extract Fields with AI"</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Text Extractor Tab -->
+          <div class="ai-tab-content" id="text-extractor">
+            <div class="extractor-container">
+              <div class="extractor-input">
+                <h3>📄 Paste Any Text</h3>
+                <p class="help-text">
+                  Paste resume, profile, email, or any text containing personal information.
+                  AI will automatically extract form filling values.
+                </p>
+                <textarea
+                  id="textInput"
+                  placeholder="Example: John Doe, Software Engineer at ABC Corp, email: john@example.com, phone: +1-234-567-8900..."
+                  rows="15"
+                ></textarea>
+                <div class="extractor-actions">
+                  <button class="btn-primary" id="extractBtn"><span>✨</span> Extract Data with AI</button>
+                  <button class="btn-secondary" id="clearTextBtn">Clear</button>
+                  <button class="btn-secondary" id="loadSampleBtn">Load Sample</button>
+                </div>
+              </div>
+
+              <div class="extractor-results" id="extractionResults">
+                <h3>📊 Extracted Data</h3>
+                <div class="empty-state">
+                  <div class="empty-icon">✨</div>
+                  <p>Paste text and click "Extract Data with AI" to automatically extract form values</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Patterns Page -->
+        <div class="page" id="page-patterns">
+          <div class="page-header">
+            <h2>Pattern Gallery</h2>
+            <p class="page-subtitle">Browse all detected patterns</p>
+          </div>
+
+          <div class="pattern-grid" id="patternGrid">
+            <!-- Patterns loaded dynamically -->
+          </div>
+        </div>
+
+        <!-- Data Manager Page -->
+        <div class="page" id="page-data-manager">
+          <div class="page-header">
+            <h2>Data Manager</h2>
+            <p class="page-subtitle">Import and export your configurations</p>
+          </div>
+
+          <div class="data-manager-grid">
+            <div class="data-card">
+              <h3>Export Data</h3>
+              <p>Download your field mappings and configurations</p>
+              <div class="data-actions">
+                <button class="btn-primary" id="exportFieldsBtn"><span>📤</span> Export Field Mappings</button>
+                <button class="btn-secondary" id="exportInputTypesBtn"><span>📤</span> Export Input Types</button>
+                <button class="btn-secondary" id="exportAllBtn"><span>📦</span> Export Everything</button>
+              </div>
+            </div>
+
+            <div class="data-card">
+              <h3>Import Data</h3>
+              <p>Upload configuration files to restore or merge data</p>
+              <div class="data-actions">
+                <input type="file" id="importFile" accept=".json" style="display: none" />
+                <button class="btn-primary" id="importFieldsBtn"><span>📥</span> Import Field Mappings</button>
+                <button class="btn-secondary" id="importInputTypesBtn"><span>📥</span> Import Input Types</button>
+              </div>
+            </div>
+
+            <div class="data-card danger">
+              <h3>Reset Data</h3>
+              <p>Restore factory defaults (cannot be undone)</p>
+              <div class="data-actions">
+                <button class="btn-danger" id="resetToDefaultsBtn"><span>⚠️</span> Reset to Defaults</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page" id="page-settings">
+          <div class="page-header">
+            <h2>Settings</h2>
+            <p class="page-subtitle">Configure your extension</p>
+          </div>
+
+          <div class="settings-sections">
+            <!-- AI Settings -->
+            <div class="settings-card">
+              <h3>AI Configuration</h3>
+              <div class="form-group">
+                <label for="aiApiKey">OpenAI API Key</label>
+                <input type="password" id="aiApiKey" placeholder="sk-..." />
+                <small>Your API key is stored securely and never shared</small>
+              </div>
+              <div class="form-group">
+                <label for="aiModel">Model</label>
+                <select id="aiModel">
+                  <option value="gpt-4o-mini">GPT-4o Mini (Recommended)</option>
+                  <option value="gpt-4">GPT-4</option>
+                  <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="aiConfidence">Confidence Threshold</label>
+                <input type="range" id="aiConfidence" min="0" max="100" value="70" />
+                <span id="aiConfidenceValue">70%</span>
+              </div>
+              <button class="btn-primary" id="saveAiSettingsBtn">Save AI Settings</button>
+            </div>
+
+            <!-- Auto-Fill Settings -->
+            <div class="settings-card">
+              <h3>Auto-Fill Behavior</h3>
+              <div class="form-group checkbox">
+                <input type="checkbox" id="autoFillEnabled" checked />
+                <label for="autoFillEnabled">Enable auto-fill</label>
+              </div>
+              <div class="form-group checkbox">
+                <input type="checkbox" id="autoFillOnDOMChange" />
+                <label for="autoFillOnDOMChange">🔄 Auto-fill on DOM changes</label>
+                <small style="display: block; margin-left: 24px; color: var(--text-secondary); font-size: 0.85em;">
+                  Automatically fill forms when DOM changes are detected (works with SPAs and dynamic content)
+                </small>
+              </div>
+              <div class="form-group checkbox">
+                <input type="checkbox" id="enableFormLearning" />
+                <label for="enableFormLearning">🧠 Enable Form Learning</label>
+                <small style="display: block; margin-left: 24px; color: var(--text-secondary); font-size: 0.85em;">
+                  Automatically learn field mappings from form submissions (intercepts traditional forms, Fetch API, and XHR)
+                </small>
+              </div>
+              <div class="form-group checkbox">
+                <input type="checkbox" id="showNotifications" checked />
+                <label for="showNotifications">Show notifications</label>
+              </div>
+              <div class="form-group checkbox">
+                <input type="checkbox" id="triggerEvents" checked />
+                <label for="triggerEvents">Trigger change events</label>
+              </div>
+              <button class="btn-primary" id="saveAutoFillSettingsBtn">Save Settings</button>
+            </div>
+
+            <!-- Domain Whitelist -->
+            <div class="settings-card">
+              <h3>Domain Whitelist</h3>
+              <textarea
+                id="domainWhitelist"
+                rows="6"
+                placeholder="example.com&#10;*.google.com&#10;test.org"
+              ></textarea>
+              <small>One domain per line. Use * for wildcards.</small>
+              <button class="btn-primary" id="saveDomainWhitelistBtn">Save Whitelist</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Statistics Page -->
+        <div class="page" id="page-statistics">
+          <div class="page-header">
+            <h2>Statistics</h2>
+            <p class="page-subtitle">View usage analytics and insights</p>
+          </div>
+
+          <div class="stats-container">
+            <div class="stats-summary">
+              <div class="summary-card">
+                <h4>Total Fields</h4>
+                <div class="summary-value" id="stats-total-fields">247</div>
+              </div>
+              <div class="summary-card">
+                <h4>Fields with Options</h4>
+                <div class="summary-value" id="stats-fields-with-options">89</div>
+              </div>
+              <div class="summary-card">
+                <h4>Patterns Detected</h4>
+                <div class="summary-value" id="stats-patterns">13</div>
+              </div>
+            </div>
+
+            <div class="chart-container">
+              <h3>Pattern Distribution</h3>
+              <div id="patternChart">
+                <!-- Chart loaded dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Health Monitor Page -->
+        <div class="page" id="page-health">
+          <div class="page-header">
+            <h2>Health Monitor</h2>
+            <p class="page-subtitle">System health and diagnostics</p>
+          </div>
+
+          <div class="health-grid">
+            <div class="health-card">
+              <div class="health-header">
+                <h3>System Status</h3>
+                <span class="health-status success">✓ Healthy</span>
+              </div>
+              <div class="health-metrics">
+                <div class="metric">
+                  <span class="metric-label">Uptime</span>
+                  <span class="metric-value">7d 4h 23m</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Errors (24h)</span>
+                  <span class="metric-value">0</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Success Rate</span>
+                  <span class="metric-value">98.5%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="health-card">
+              <div class="health-header">
+                <h3>Storage Usage</h3>
+                <span class="health-status warning">⚠ 82%</span>
+              </div>
+              <div class="health-metrics">
+                <div class="metric">
+                  <span class="metric-label">Field Mappings</span>
+                  <span class="metric-value">245 KB</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Input Types</span>
+                  <span class="metric-value">89 KB</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Total Used</span>
+                  <span class="metric-value">334 KB / 408 KB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add/Edit Field Modal -->
+    <div class="modal" id="fieldModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="fieldModalTitle">Add Field</h3>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="fieldForm">
+            <div class="form-group">
+              <label for="fieldKey">Field Key</label>
+              <input type="text" id="fieldKey" required />
+            </div>
+            <div class="form-group">
+              <label for="fieldValue">Default Value</label>
+              <input type="text" id="fieldValue" required />
+            </div>
+            <div class="form-group">
+              <label for="fieldSelectors">CSS Selectors (one per line)</label>
+              <textarea id="fieldSelectors" rows="4"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="fieldCategory">Category</label>
+              <select id="fieldCategory">
+                <option value="personal">Personal Info</option>
+                <option value="contact">Contact</option>
+                <option value="address">Address</option>
+                <option value="payment">Payment</option>
+                <option value="security">Security</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="cancelFieldBtn">Cancel</button>
+          <button class="btn-primary" id="saveFieldBtn">Save Field</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Type Modal -->
+    <div class="modal" id="inputTypeModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="inputTypeModalTitle">Add Input Type</h3>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="inputTypeForm">
+            <div class="form-group">
+              <label for="inputTypeCategory">Input Type Category</label>
+              <select id="inputTypeCategory" required>
+                <option value="">Select category...</option>
+                <option value="checkboxes">☑️ Checkboxes</option>
+                <option value="radios">🔘 Radio Buttons</option>
+                <option value="selects">📋 Select Dropdowns</option>
+                <option value="dates">📅 Date Inputs</option>
+                <option value="times">⏰ Time Inputs</option>
+                <option value="colors">🎨 Color Inputs</option>
+                <option value="ranges">📊 Range Inputs</option>
+                <option value="files">📎 File Inputs</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="inputTypeKey">Configuration Key</label>
+              <input type="text" id="inputTypeKey" placeholder="e.g., newsletter, gender, birthdate" required />
+            </div>
+            <div class="form-group">
+              <label for="inputTypeValue">Default Value</label>
+              <input type="text" id="inputTypeValue" placeholder="e.g., true, male, 1990-01-01" required />
+              <small>For checkboxes: true/false. For others: the value to select/fill.</small>
+            </div>
+            <div class="form-group">
+              <label for="inputTypeSelectors">CSS Selectors (one per line)</label>
+              <textarea
+                id="inputTypeSelectors"
+                rows="4"
+                placeholder="e.g., newsletter&#10;subscribe&#10;email_updates"
+              ></textarea>
+            </div>
+            <div class="form-group" id="inputTypeOptionsGroup" style="display: none">
+              <label for="inputTypeOptions">Available Options (one per line, for selects/radios)</label>
+              <textarea id="inputTypeOptions" rows="4" placeholder="e.g., Male&#10;Female&#10;Other"></textarea>
+              <small>Format: value|label or just value</small>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="cancelInputTypeBtn">Cancel</button>
+          <button class="btn-primary" id="saveInputTypeBtn">Save Input Type</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast" id="toast">
+      <div class="toast-icon">✓</div>
+      <div class="toast-message">Action completed successfully</div>
+    </div>
+
+    <!-- Single script loader for dashboard -->
+    <script src="dashboard-loader.js"></script>
+  </body>
+</html>

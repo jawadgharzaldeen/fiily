@@ -1,5 +1,20 @@
 // Enhanced Storage Manager - Manage Field Mappings and Input Types
+
+// Initialize SafeDOM
+let safeDOM = null;
+
 document.addEventListener('DOMContentLoaded', async function () {
+  // Initialize SafeDOM first
+  try {
+    // eslint-disable-next-line no-undef
+    safeDOM = new SafeDOM();
+    console.log('✅ SafeDOM initialized in Storage Manager');
+  } catch (error) {
+    console.error('❌ Failed to initialize SafeDOM:', error);
+    alert('Security module failed to load. Please reload the page.');
+    return;
+  }
+
   const storage = storageController;
   await storage.init();
 
@@ -42,14 +57,17 @@ document.addEventListener('DOMContentLoaded', async function () {
   });
 
   // FIELD MAPPINGS
-  async function loadFields(filter = '') {
+  async function loadFields(filter = '', patternFilter = '') {
     const list = document.getElementById('fieldList');
     const mappings = await storage.getAllMappings();
-    list.innerHTML = '';
+    safeDOM.clear(list); // XSS-safe clear
 
     for (const [key, cfg] of Object.entries(mappings)) {
       const valueText = cfg.data || '(empty)';
+      const hasOptions = cfg.availableOptions && cfg.availableOptions.count > 0;
+      const pattern = hasOptions ? cfg.availableOptions.detectedPattern : null;
 
+      // Apply filters
       if (
         filter &&
         !key.toLowerCase().includes(filter.toLowerCase()) &&
@@ -58,8 +76,16 @@ document.addEventListener('DOMContentLoaded', async function () {
         continue;
       }
 
+      if (patternFilter === 'has-options' && !hasOptions) {
+        continue;
+      }
+      if (patternFilter && patternFilter !== 'has-options' && pattern !== patternFilter) {
+        continue;
+      }
+
       const item = document.createElement('div');
       item.className = 'field-item';
+      item.dataset.fieldKey = key;
 
       const info = document.createElement('div');
       info.className = 'field-info';
@@ -68,12 +94,73 @@ document.addEventListener('DOMContentLoaded', async function () {
       name.className = 'field-name';
       name.textContent = key;
 
+      // Add badges for options and patterns
+      if (hasOptions) {
+        const optionsBadge = document.createElement('span');
+        optionsBadge.className = 'has-options-badge';
+        optionsBadge.textContent = `${cfg.availableOptions.count} options`;
+        name.appendChild(optionsBadge);
+
+        if (pattern) {
+          const patternBadge = document.createElement('span');
+          patternBadge.className = `pattern-badge pattern-${pattern}`;
+          patternBadge.innerHTML = `${getPatternIcon(pattern)} ${formatPattern(pattern)}`;
+          name.appendChild(patternBadge);
+        }
+
+        // Add toggle button for options preview
+        const toggleBtn = document.createElement('button');
+        toggleBtn.className = 'toggle-options-btn';
+        toggleBtn.textContent = 'Show Options';
+        toggleBtn.onclick = function (e) {
+          e.stopPropagation();
+          const preview = item.querySelector('.options-preview');
+          const isShown = preview.classList.contains('show');
+          preview.classList.toggle('show');
+          this.textContent = isShown ? 'Show Options' : 'Hide Options';
+          item.classList.toggle('expanded');
+        };
+        name.appendChild(toggleBtn);
+      }
+
       const value = document.createElement('div');
       value.className = 'field-value';
       value.textContent = valueText;
 
       info.appendChild(name);
       info.appendChild(value);
+
+      // Add options preview (hidden by default)
+      if (hasOptions) {
+        const optionsPreview = document.createElement('div');
+        optionsPreview.className = 'options-preview';
+
+        const previewTitle = document.createElement('div');
+        previewTitle.style.fontWeight = '600';
+        previewTitle.style.marginBottom = '5px';
+        previewTitle.textContent = `Available Options (${cfg.availableOptions.type.toUpperCase()}):`;
+        optionsPreview.appendChild(previewTitle);
+
+        // Show first 10 options as tags
+        const optionsToShow = Math.min(10, cfg.availableOptions.values.length);
+        for (let i = 0; i < optionsToShow; i++) {
+          const tag = document.createElement('span');
+          tag.className = 'option-tag';
+          tag.textContent = cfg.availableOptions.labels[i] || cfg.availableOptions.values[i];
+          optionsPreview.appendChild(tag);
+        }
+
+        if (cfg.availableOptions.values.length > 10) {
+          const more = document.createElement('span');
+          more.className = 'option-tag';
+          more.style.background = '#f5f5f5';
+          more.style.color = '#666';
+          more.textContent = `+${cfg.availableOptions.values.length - 10} more`;
+          optionsPreview.appendChild(more);
+        }
+
+        info.appendChild(optionsPreview);
+      }
 
       const button = document.createElement('button');
       button.className = 'btn btn-primary btn-small edit-field-btn';
@@ -88,9 +175,36 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (!list.children.length) {
       const emptyState = document.createElement('div');
       emptyState.style.cssText = 'padding:20px;text-align:center;color:#999';
-      emptyState.textContent = 'No fields';
+      emptyState.textContent = 'No fields match the filter';
       list.appendChild(emptyState);
     }
+  }
+
+  // Helper functions for pattern display
+  function getPatternIcon(pattern) {
+    const icons = {
+      'country-codes': '🌍',
+      months: '📅',
+      years: '🗓️',
+      'card-types': '💳',
+      titles: '👤',
+      gender: '⚧',
+      'account-type': '🏢',
+      'contact-method': '📞',
+      'yes-no': '✓',
+      newsletter: '📧',
+      terms: '📜',
+      privacy: '🔒',
+      'remember-me': '🔐'
+    };
+    return icons[pattern] || '🔖';
+  }
+
+  function formatPattern(pattern) {
+    return pattern
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   }
 
   // Add new field button
@@ -160,9 +274,18 @@ document.addEventListener('DOMContentLoaded', async function () {
     document.getElementById('editFieldModal').classList.remove('show');
   });
 
-  document.getElementById('searchFieldsInput').addEventListener('input', (e) => loadFields(e.target.value));
+  document.getElementById('searchFieldsInput').addEventListener('input', (e) => {
+    const patternFilter = document.getElementById('patternFilter').value;
+    loadFields(e.target.value, patternFilter);
+  });
+  document.getElementById('patternFilter').addEventListener('change', (e) => {
+    const searchFilter = document.getElementById('searchFieldsInput').value;
+    loadFields(searchFilter, e.target.value);
+  });
   document.getElementById('refreshFieldsBtn').addEventListener('click', () => {
-    loadFields();
+    const searchFilter = document.getElementById('searchFieldsInput').value;
+    const patternFilter = document.getElementById('patternFilter').value;
+    loadFields(searchFilter, patternFilter);
     showStatus('Refreshed!');
   });
   document.getElementById('exportFieldsBtn').addEventListener('click', async () => {
@@ -197,7 +320,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   async function loadInputTypes(filter = '') {
     const list = document.getElementById('inputTypesList');
     const types = await storage.getAllInputTypes();
-    list.innerHTML = '';
+    safeDOM.clear(list); // XSS-safe clear
 
     const names = {
       checkboxes: '✅ Checkboxes',
@@ -428,11 +551,77 @@ document.addEventListener('DOMContentLoaded', async function () {
     } catch (error) {
       console.warn('⚠️ Unable to read sync storage usage:', error);
     }
+
+    // Calculate option statistics
+    const mappings = await storage.getAllMappings();
+    let fieldsWithOptions = 0;
+    const patternCounts = {};
+
+    for (const [, cfg] of Object.entries(mappings)) {
+      if (cfg.availableOptions && cfg.availableOptions.count > 0) {
+        fieldsWithOptions++;
+        const pattern = cfg.availableOptions.detectedPattern;
+        if (pattern) {
+          patternCounts[pattern] = (patternCounts[pattern] || 0) + 1;
+        }
+      }
+    }
+
+    const totalPatterns = Object.keys(patternCounts).length;
+
     document.getElementById('totalFields').textContent = fStats.totalFields;
     document.getElementById('totalInputTypes').textContent = iStats.totalFields;
     document.getElementById('totalSelectors').textContent = fStats.totalSelectors + iStats.totalSelectors;
     document.getElementById('storageSize').textContent =
       `Local: ${localBytes.toLocaleString()} • Sync: ${syncBytes.toLocaleString()}`;
+    document.getElementById('fieldsWithOptions').textContent = fieldsWithOptions;
+    document.getElementById('patternsDetected').textContent = totalPatterns;
+
+    // Display pattern distribution
+    const distList = document.getElementById('patternDistribution');
+    safeDOM.clear(distList);
+
+    if (Object.keys(patternCounts).length === 0) {
+      const emptyState = document.createElement('div');
+      emptyState.style.cssText = 'padding:20px;text-align:center;color:#999';
+      emptyState.textContent = 'No patterns detected yet';
+      distList.appendChild(emptyState);
+    } else {
+      // Sort patterns by count
+      const sortedPatterns = Object.entries(patternCounts).sort((a, b) => b[1] - a[1]);
+
+      for (const [pattern, count] of sortedPatterns) {
+        const item = document.createElement('div');
+        item.className = 'field-item';
+
+        const info = document.createElement('div');
+        info.className = 'field-info';
+
+        const name = document.createElement('div');
+        name.className = 'field-name';
+
+        const badge = document.createElement('span');
+        badge.className = `pattern-badge pattern-${pattern}`;
+        badge.innerHTML = `${getPatternIcon(pattern)} ${formatPattern(pattern)}`;
+
+        const countSpan = document.createElement('span');
+        countSpan.className = 'option-count';
+        countSpan.textContent = ` × ${count}`;
+
+        name.appendChild(badge);
+        name.appendChild(countSpan);
+
+        const value = document.createElement('div');
+        value.className = 'field-value';
+        value.textContent = `Used in ${count} field${count > 1 ? 's' : ''}`;
+
+        info.appendChild(name);
+        info.appendChild(value);
+
+        item.appendChild(info);
+        distList.appendChild(item);
+      }
+    }
   }
 
   document.querySelectorAll('.tab').forEach((tab) => {

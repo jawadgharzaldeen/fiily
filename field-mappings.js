@@ -341,7 +341,18 @@ const FIELD_MAPPINGS = {
       'name',
       'title[en_US]',
       'title_en_us',
-      'title_en'
+      'title_en',
+      // WordPress & CMS specific
+      'wp-title',
+      'wp_title',
+      'page_title',
+      'page-title',
+      'post-title',
+      'wp-post-title',
+      'wp-content-title',
+      'wordpress-title',
+      'content-title',
+      'content_title'
     ]
   },
 
@@ -368,7 +379,21 @@ const FIELD_MAPPINGS = {
       'description_en_us',
       'description_en',
       'search_description',
-      'searchdescription'
+      'searchdescription',
+      // WordPress & CMS specific
+      'wp-content',
+      'wp_content',
+      'post_content',
+      'post-content',
+      'page_content',
+      'page-content',
+      'wp-editor',
+      'wp_editor',
+      'editor-content',
+      'editor_content',
+      'wp-content-editor',
+      'content-editor',
+      'tinymce-content'
     ]
   },
 

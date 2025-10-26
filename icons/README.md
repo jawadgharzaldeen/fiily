@@ -7,6 +7,7 @@ Place your extension icons here:
 - **icon128.png** - 128x128 pixels (Chrome Web Store)
 
 You can create simple icons using:
+
 - [Canva](https://www.canva.com/)
 - [Figma](https://www.figma.com/)
 - [IconGenerator](https://romannurik.github.io/AndroidAssetStudio/icons-launcher.html)

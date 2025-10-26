@@ -10,14 +10,34 @@
 class InputSanitizer {
   constructor() {
     this.DOMPurify = typeof window !== 'undefined' && window.DOMPurify ? window.DOMPurify : null;
-    this.enabled = true;
-
+    
+    // SECURITY FIX: DOMPurify is now REQUIRED - no graceful degradation
     if (!this.DOMPurify) {
-      console.warn('⚠️ DOMPurify not available, sanitization disabled');
-      this.enabled = false;
-    } else {
-      console.log('✅ DOMPurify loaded - XSS protection enabled');
+      const errorMessage = 
+        '🚨 CRITICAL SECURITY ERROR: DOMPurify is not available. ' +
+        'Extension cannot run without XSS protection. ' +
+        'Please reload the page or reinstall the extension.';
+      
+      console.error(errorMessage);
+      
+      // Show user-visible error
+      if (typeof document !== 'undefined') {
+        const errorDiv = document.createElement('div');
+        errorDiv.style.cssText = `
+          position: fixed; top: 0; left: 0; width: 100%; 
+          background: #ff4444; color: white; padding: 15px; 
+          text-align: center; font-weight: bold; z-index: 99999;
+        `;
+        errorDiv.textContent = 'Security Error: Extension cannot start without required security library.';
+        document.body?.appendChild(errorDiv);
+      }
+      
+      // Throw error to halt extension initialization
+      throw new Error('DOMPurify dependency missing - extension cannot start safely');
     }
+
+    this.enabled = true;
+    console.log('✅ DOMPurify loaded - XSS protection enabled');
   }
 
   /**
@@ -30,9 +50,9 @@ class InputSanitizer {
       return input;
     }
 
-    if (!this.enabled || !this.DOMPurify) {
-      // Fallback: Basic sanitization without DOMPurify
-      return this._basicSanitize(input);
+    // SECURITY FIX: Always check DOMPurify availability
+    if (!this.DOMPurify || !this.enabled) {
+      throw new Error('Cannot sanitize input: DOMPurify not available');
     }
 
     // Use DOMPurify with strict text-only config
@@ -42,6 +62,7 @@ class InputSanitizer {
       KEEP_CONTENT: true // Keep text content
     });
 
+    this._logSanitization(input, sanitized);
     return sanitized;
   }
 
@@ -55,13 +76,14 @@ class InputSanitizer {
       return input;
     }
 
-    if (!this.enabled || !this.DOMPurify) {
-      return this._basicSanitize(input);
+    // SECURITY FIX: Always check DOMPurify availability
+    if (!this.DOMPurify || !this.enabled) {
+      throw new Error('Cannot sanitize HTML: DOMPurify not available');
     }
 
     // Use DOMPurify with default config (safe HTML)
     const sanitized = this.DOMPurify.sanitize(input);
-
+    this._logSanitization(input, sanitized);
     return sanitized;
   }
 
@@ -75,8 +97,9 @@ class InputSanitizer {
       return url;
     }
 
-    if (!this.enabled || !this.DOMPurify) {
-      return this._basicSanitize(url);
+    // SECURITY FIX: Always check DOMPurify availability
+    if (!this.DOMPurify || !this.enabled) {
+      throw new Error('Cannot sanitize URL: DOMPurify not available');
     }
 
     // Only allow safe URL schemes
@@ -86,50 +109,8 @@ class InputSanitizer {
       ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i
     });
 
+    this._logSanitization(url, sanitized);
     return sanitized;
-  }
-
-  /**
-   * Basic sanitization fallback (when DOMPurify not available)
-   * @param {string} input - Raw input
-   * @returns {string} Basic sanitized input
-   */
-  _basicSanitize(input) {
-    if (!input || typeof input !== 'string') {
-      return input;
-    }
-
-    // Remove common XSS patterns
-    let sanitized = input;
-
-    // Remove script tags
-    sanitized = sanitized.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-
-    // Remove event handlers
-    sanitized = sanitized.replace(/on\w+\s*=\s*["'][^"']*["']/gi, '');
-    sanitized = sanitized.replace(/on\w+\s*=\s*[^\s>]*/gi, '');
-
-    // Remove javascript: protocol
-    sanitized = sanitized.replace(/javascript:/gi, '');
-
-    // Remove data: protocol (can be used for XSS)
-    sanitized = sanitized.replace(/data:text\/html/gi, '');
-
-    // Encode HTML entities
-    sanitized = this._escapeHTML(sanitized);
-
-    return sanitized;
-  }
-
-  /**
-   * Escape HTML entities
-   * @param {string} str - String to escape
-   * @returns {string} Escaped string
-   */
-  _escapeHTML(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
   }
 
   /**

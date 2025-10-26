@@ -16,8 +16,8 @@ class StorageController {
     this.currentMappings = null;
     this.currentInputTypes = null;
 
-    // ISSUE #2 FIX: Promise queue for sequential operation processing
-    this.operationQueue = Promise.resolve();
+    // ERR-002 FIX: Replace busy-wait lock with PromiseQueue
+    this.operationQueue = typeof PromiseQueue !== 'undefined' ? new PromiseQueue('StorageController') : null;
     this.initPromise = null; // Cache initialization promise
 
     // ISSUE #5 FIX: Memory cache with invalidation
@@ -38,24 +38,19 @@ class StorageController {
 
   /**
    * Queue an async operation to prevent race conditions
+   * ERR-002 FIX: Uses PromiseQueue instead of busy-wait polling
    * @param {Function} operation - Async function to queue
+   * @param {Object} context - Optional context for debugging
    * @returns {Promise} Result of the operation
    */
-  _queueOperation(operation) {
-    const previousQueue = this.operationQueue;
+  async _queueOperation(operation, context = {}) {
+    // Fallback to direct execution if PromiseQueue not available
+    if (!this.operationQueue) {
+      console.warn('⚠️ PromiseQueue not available, executing operation directly');
+      return await operation();
+    }
 
-    // Create new operation that waits for previous to complete
-    const newOperation = previousQueue
-      .then(() => operation())
-      .catch((error) => {
-        console.error('❌ Storage operation error:', error);
-        throw error;
-      });
-
-    // Update queue reference
-    this.operationQueue = newOperation.catch(() => {}); // Prevent queue from breaking on errors
-
-    return newOperation;
+    return this.operationQueue.enqueue(operation, context);
   }
 
   /**
@@ -84,11 +79,25 @@ class StorageController {
 
   /**
    * Invalidate memory cache
+   * ERR-002 FIX: Complete cache invalidation including all flags
    */
   invalidateCache() {
     this.memoryCache.data = null;
     this.memoryCache.timestamp = null;
+    this.inputTypesLoaded = false;
+    this.mappingsLoaded = false;
     console.log('🗑️ Memory cache invalidated');
+  }
+
+  /**
+   * Get queue statistics (for monitoring dashboard)
+   * @returns {Object} Queue statistics or null if queue not available
+   */
+  getQueueStats() {
+    if (!this.operationQueue) {
+      return null;
+    }
+    return this.operationQueue.getStats();
   }
 
   /**
@@ -172,6 +181,16 @@ class StorageController {
 
     console.log('🔧 Initializing Storage Controller...');
     const initStartTime = performance.now();
+
+    // Check if Chrome storage API is available
+    if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+      console.error('❌ Chrome storage API not available - dashboard must be opened via chrome-extension:// URL');
+      this.currentMappings = this.defaultMappings;
+      this.currentInputTypes = this.defaultInputTypes;
+      this.mappingsLoaded = true;
+      this.inputTypesLoaded = true;
+      return Promise.resolve();
+    }
 
     // Cache the initialization promise
     this.initPromise = this._queueOperation(async () => {
@@ -303,7 +322,7 @@ class StorageController {
           resolve(true);
         });
       });
-    });
+    }, { operation: 'updateFieldValue', fieldKey }); // Add context
   }
 
   /**
@@ -345,31 +364,78 @@ class StorageController {
   }
 
   /**
+   * Update a complete field mapping (data and selectors)
+   * @param {string} fieldKey - The field key to update
+   * @param {Object} mapping - The complete mapping object {data, selectors}
+   * @returns {Promise<boolean>} Success status
+   */
+  async updateFieldMapping(fieldKey, mapping) {
+    return this._queueOperation(async () => {
+      if (!this.currentMappings) {
+        await this.init();
+      }
+
+      if (!this.currentMappings[fieldKey]) {
+        console.error(`❌ Field '${fieldKey}' not found`);
+        return false;
+      }
+
+      // Validate mapping structure
+      if (!Object.prototype.hasOwnProperty.call(mapping, 'data') || !Array.isArray(mapping.selectors)) {
+        console.error(`❌ Invalid mapping structure for '${fieldKey}'`);
+        return false;
+      }
+
+      this.currentMappings[fieldKey] = {
+        data: mapping.data,
+        selectors: mapping.selectors
+      };
+
+      // ISSUE #5 FIX: Invalidate cache on write
+      this.invalidateCache();
+
+      return new Promise((resolve) => {
+        chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
+          console.log(`✅ Updated field mapping: ${fieldKey}`);
+          resolve(true);
+        });
+      });
+    });
+  }
+
+  /**
    * Add a new field mapping
    * @param {string} fieldKey - The new field key
    * @param {string} data - The data value
    * @param {Array} selectors - Array of selector variations
    * @returns {boolean} Success status
+   *
+   * ✅ FIX: Added _queueOperation to prevent race conditions
    */
   async addField(fieldKey, data, selectors) {
-    if (!this.currentMappings) {
-      await this.init();
-    }
+    return this._queueOperation(async () => {
+      if (!this.currentMappings) {
+        await this.init();
+      }
 
-    if (this.currentMappings[fieldKey]) {
-      console.warn(`⚠️ Field '${fieldKey}' already exists, use updateField instead`);
-      return false;
-    }
+      if (this.currentMappings[fieldKey]) {
+        console.warn(`⚠️ Field '${fieldKey}' already exists, use updateField instead`);
+        return false;
+      }
 
-    this.currentMappings[fieldKey] = {
-      data: data,
-      selectors: selectors
-    };
+      this.currentMappings[fieldKey] = {
+        data: data,
+        selectors: selectors
+      };
 
-    return new Promise((resolve) => {
-      chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
-        console.log(`✅ Added new field: ${fieldKey}`);
-        resolve(true);
+      // Invalidate cache on write
+      this.invalidateCache();
+
+      return new Promise((resolve) => {
+        chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
+          console.log(`✅ Added new field: ${fieldKey}`);
+          resolve(true);
+        });
       });
     });
   }
@@ -378,23 +444,30 @@ class StorageController {
    * Delete a field mapping
    * @param {string} fieldKey - The field key to delete
    * @returns {boolean} Success status
+   *
+   * ✅ FIX: Added _queueOperation to prevent race conditions
    */
   async deleteField(fieldKey) {
-    if (!this.currentMappings) {
-      await this.init();
-    }
+    return this._queueOperation(async () => {
+      if (!this.currentMappings) {
+        await this.init();
+      }
 
-    if (!this.currentMappings[fieldKey]) {
-      console.error(`❌ Field '${fieldKey}' not found`);
-      return false;
-    }
+      if (!this.currentMappings[fieldKey]) {
+        console.error(`❌ Field '${fieldKey}' not found`);
+        return false;
+      }
 
-    delete this.currentMappings[fieldKey];
+      delete this.currentMappings[fieldKey];
 
-    return new Promise((resolve) => {
-      chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
-        console.log(`✅ Deleted field: ${fieldKey}`);
-        resolve(true);
+      // Invalidate cache on write
+      this.invalidateCache();
+
+      return new Promise((resolve) => {
+        chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
+          console.log(`✅ Deleted field: ${fieldKey}`);
+          resolve(true);
+        });
       });
     });
   }
@@ -403,13 +476,21 @@ class StorageController {
    * Update all mappings at once (useful for adding new fields)
    * @param {Object} newMappings - Complete mappings object
    * @returns {Promise<boolean>} Success status
+   *
+   * ✅ FIX: Added _queueOperation to prevent race conditions
    */
   async updateAllMappings(newMappings) {
-    this.currentMappings = newMappings;
-    return new Promise((resolve) => {
-      chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
-        console.log('✅ Updated all mappings');
-        resolve(true);
+    return this._queueOperation(async () => {
+      this.currentMappings = newMappings;
+
+      // Invalidate cache on write
+      this.invalidateCache();
+
+      return new Promise((resolve) => {
+        chrome.storage.local.set({ [this.storageKey]: this.currentMappings }, () => {
+          console.log('✅ Updated all mappings');
+          resolve(true);
+        });
       });
     });
   }
@@ -498,7 +579,7 @@ class StorageController {
       storageSize: JSON.stringify(this.currentMappings).length
     };
 
-    for (const [key, value] of Object.entries(this.currentMappings)) {
+    for (const value of Object.values(this.currentMappings)) {
       stats.totalSelectors += value.selectors.length;
     }
 

@@ -15,6 +15,152 @@ class FormDetector {
   }
 
   /**
+   * ENHANCED: Smart field finding with scoring system (Desktop extension approach)
+   * Finds the BEST matching field, not just the first one
+   * 
+   * @param {string} serviceName - Name of the service/field (e.g., 'twitter', 'email')
+   * @param {Array} serviceKeywords - Keywords to search for
+   * @param {Array} selectors - CSS selectors to try
+   * @returns {Object|null} - { element, score, matchType }
+   */
+  findFieldWithScoring(serviceName, serviceKeywords = [], selectors = []) {
+    console.log(`🎯 Finding field for: ${serviceName}`);
+    
+    const allKeywords = [serviceName, ...serviceKeywords];
+    
+    // Helper to check if text matches any keyword
+    const matchesKeywords = (text, keywords) => {
+      if (!text) {
+        return false;
+      }
+      text = text.toLowerCase();
+      return keywords.some(kw => text.includes(kw.toLowerCase()));
+    };
+    
+    // Helper to score a field's relevance
+    const scoreField = (field) => {
+      if (!field) {
+        return -1000;
+      }
+      
+      let score = 0;
+      
+      // 🎯 Direct attribute matches (highest priority)
+      if (field.dataset && field.dataset.service?.toLowerCase() === serviceName.toLowerCase()) {
+        score += 100;
+      }
+      if (field.id?.toLowerCase() === serviceName.toLowerCase()) {
+        score += 90;
+      }
+      if (field.name?.toLowerCase() === serviceName.toLowerCase()) {
+        score += 80;
+      }
+      
+      // 🎯 Keyword matches in various attributes
+      const placeholder = field.placeholder || '';
+      const ariaLabel = field.getAttribute('aria-label') || '';
+      const dataTestId = field.getAttribute('data-testid') || '';
+      const dataName = field.getAttribute('data-name') || '';
+      const className = field.className || '';
+      
+      if (matchesKeywords(placeholder, allKeywords)) {
+        score += 60;
+      }
+      if (matchesKeywords(ariaLabel, allKeywords)) {
+        score += 50;
+      }
+      if (matchesKeywords(className, allKeywords)) {
+        score += 45;
+      }
+      if (matchesKeywords(dataTestId, allKeywords)) {
+        score += 40;
+      }
+      if (matchesKeywords(dataName, allKeywords)) {
+        score += 40;
+      }
+      
+      // 🎯 Associated label text
+      let labelText = '';
+      if (field.id) {
+        const labels = document.querySelectorAll(`label[for="${CSS.escape(field.id)}"]`);
+        labels.forEach(lbl => labelText += ' ' + (lbl.textContent || ''));
+      }
+      const parentLabel = field.closest('label');
+      if (parentLabel) {
+        labelText += ' ' + (parentLabel.textContent || '');
+      }
+      
+      if (matchesKeywords(labelText, allKeywords)) {
+        score += 40;
+      }
+      
+      // 🎯 Penalties for incorrect field types
+      if (field.type === 'password' && serviceName.toLowerCase() !== 'password') {
+        score -= 1000; // Never fill password fields with non-password data
+      }
+      if (field.type === 'hidden') {
+        score -= 1000; // Never fill hidden fields
+      }
+      
+      // 🎯 Visibility and usability penalties
+      if (!this.isVisible(field)) {
+        score -= 1000;
+      }
+      if (field.disabled || field.readOnly) {
+        score -= 1000;
+      }
+      
+      return score;
+    };
+    
+    // 1️⃣ Try exact selectors first
+    if (selectors && selectors.length > 0) {
+      for (const selector of selectors) {
+        try {
+          const field = document.querySelector(selector);
+          if (field && this.isVisible(field)) {
+            const score = scoreField(field);
+            if (score > 0) {
+              console.log(`✅ Found via selector (score: ${score}): ${selector}`);
+              return { element: field, score, matchType: 'selector' };
+            }
+          }
+        } catch (e) {
+          // Invalid selector, continue
+          console.warn(`⚠️ Invalid selector: ${selector}`);
+        }
+      }
+    }
+    
+    // 2️⃣ Fallback to keyword-based search across ALL inputs
+    console.log(`🔍 Selector search failed, trying keyword search for: ${serviceName}`);
+    
+    const potentialFields = document.querySelectorAll(
+      'input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), textarea, select'
+    );
+    
+    // Score and sort all fields
+    const scoredFields = Array.from(potentialFields)
+      .map(field => ({ field, score: scoreField(field) }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score);
+    
+    // Return the highest scoring field
+    if (scoredFields.length > 0) {
+      const best = scoredFields[0];
+      console.log(`✅ Found via keywords (score: ${best.score}):`, {
+        id: best.field.id || 'no-id',
+        name: best.field.name || 'no-name',
+        placeholder: best.field.placeholder || 'no-placeholder'
+      });
+      return { element: best.field, score: best.score, matchType: 'keyword' };
+    }
+    
+    console.log(`❌ No suitable field found for: ${serviceName}`);
+    return null;
+  }
+
+  /**
    * Get form statistics - count fillable fields
    */
   async getFormStats(fieldMappings) {
@@ -33,50 +179,98 @@ class FormDetector {
 
     try {
       // Count each mapping's potential matches
-      for (const [fieldName, mapping] of Object.entries(fieldMappings)) {
+      for (const mapping of Object.values(fieldMappings)) {
         if (!mapping || !mapping.selectors) {
           continue;
         }
 
         // Try each selector variant
         for (const selector of mapping.selectors) {
-          // Check inputs
-          const inputs = document.querySelectorAll(`input${selector}`);
-          if (inputs.length > 0) {
-            totalFields += inputs.length;
+          // Build proper CSS selectors for the attribute
+          const cssSelectors = [
+            `input[name="${selector}"]`,
+            `input[id="${selector}"]`,
+            `input[class*="${selector}"]`,
+            `input[placeholder*="${selector}" i]`
+          ];
+          
+          // Check inputs with proper selectors
+          let foundInputs = false;
+          for (const cssSelector of cssSelectors) {
+            try {
+              const inputs = document.querySelectorAll(cssSelector);
+              if (inputs.length > 0) {
+                totalFields += inputs.length;
+                foundInputs = true;
 
-            // Categorize by type
-            inputs.forEach((input) => {
-              const type = input.type?.toLowerCase() || 'text';
-              if (type === 'checkbox') {
-                fieldTypes.checkboxes++;
-              } else if (type === 'radio') {
-                fieldTypes.radios++;
-              } else if (type === 'date' || type === 'datetime-local') {
-                fieldTypes.dates++;
-              } else if (type === 'file') {
-                fieldTypes.files++;
-              } else {
-                fieldTypes.inputs++;
+                // Categorize by type
+                inputs.forEach((input) => {
+                  const type = input.type?.toLowerCase() || 'text';
+                  if (type === 'checkbox') {
+                    fieldTypes.checkboxes++;
+                  } else if (type === 'radio') {
+                    fieldTypes.radios++;
+                  } else if (type === 'date' || type === 'datetime-local') {
+                    fieldTypes.dates++;
+                  } else if (type === 'file') {
+                    fieldTypes.files++;
+                  } else {
+                    fieldTypes.inputs++;
+                  }
+                });
+                break; // First successful selector wins
               }
-            });
-            break; // First successful selector wins
+            } catch (selectorError) {
+              console.warn(`⚠️ Invalid CSS selector: ${cssSelector}`, selectorError);
+              continue;
+            }
           }
 
-          // Check textareas
-          const textareas = document.querySelectorAll(`textarea${selector}`);
-          if (textareas.length > 0) {
-            totalFields += textareas.length;
-            fieldTypes.textareas += textareas.length;
-            break;
+          // Check textareas if no inputs found
+          if (!foundInputs) {
+            const textareaSelectors = [
+              `textarea[name="${selector}"]`,
+              `textarea[id="${selector}"]`,
+              `textarea[class*="${selector}"]`,
+              `textarea[placeholder*="${selector}" i]`
+            ];
+            
+            for (const cssSelector of textareaSelectors) {
+              try {
+                const textareas = document.querySelectorAll(cssSelector);
+                if (textareas.length > 0) {
+                  totalFields += textareas.length;
+                  fieldTypes.textareas += textareas.length;
+                  break;
+                }
+              } catch (selectorError) {
+                console.warn(`⚠️ Invalid textarea CSS selector: ${cssSelector}`, selectorError);
+                continue;
+              }
+            }
           }
 
-          // Check selects
-          const selects = document.querySelectorAll(`select${selector}`);
-          if (selects.length > 0) {
-            totalFields += selects.length;
-            fieldTypes.selects += selects.length;
-            break;
+          // Check selects if no inputs or textareas found
+          if (!foundInputs) {
+            const selectSelectors = [
+              `select[name="${selector}"]`,
+              `select[id="${selector}"]`,
+              `select[class*="${selector}"]`
+            ];
+            
+            for (const cssSelector of selectSelectors) {
+              try {
+                const selects = document.querySelectorAll(cssSelector);
+                if (selects.length > 0) {
+                  totalFields += selects.length;
+                  fieldTypes.selects += selects.length;
+                  break;
+                }
+              } catch (selectorError) {
+                console.warn(`⚠️ Invalid select CSS selector: ${cssSelector}`, selectorError);
+                continue;
+              }
+            }
           }
         }
       }
